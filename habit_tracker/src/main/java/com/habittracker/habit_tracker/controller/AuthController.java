@@ -1,44 +1,43 @@
 package com.habittracker.habit_tracker.controller;
 
-import com.habittracker.habit_tracker.entity.User;
+import com.habittracker.habit_tracker.dto.LoginRequest;
+import com.habittracker.habit_tracker.dto.RefreshRequest;
+import com.habittracker.habit_tracker.dto.SignupRequest;
 import com.habittracker.habit_tracker.service.AuthService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
+/** All three answer with { "accessToken": "...", "refreshToken": "..." }. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    @Autowired
-    private AuthService authService;
+    private final AuthService authService;
 
-    // POST /api/auth/signup
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
+
     @PostMapping("/signup")
-    public ResponseEntity<Map<String, String>> signup(@RequestBody User user) {
-        String result = authService.signup(user);
-        return ResponseEntity.ok(Map.of("message", result));
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, String> signup(@Valid @RequestBody SignupRequest request) {
+        return authService.signup(request);
     }
 
-    // POST /api/auth/login → returns { accessToken, refreshToken }
     @PostMapping("/login")
-    public ResponseEntity<Map<String, String>> login(@RequestBody User user) {
-        Map<String, String> tokens = authService.login(user.getEmail(), user.getPassword());
-        return ResponseEntity.ok(tokens);
+    public Map<String, String> login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
     }
 
-    // POST /api/auth/refresh  body: { "refreshToken": "..." }
-    // → returns { "accessToken": "..." }
     @PostMapping("/refresh")
-    public ResponseEntity<Map<String, String>> refresh(@RequestBody Map<String, String> body) {
-        String refreshToken = body.get("refreshToken");
-        if (refreshToken == null || refreshToken.isBlank()) {
-            throw new RuntimeException("refreshToken is required");
-        }
-        String newAccessToken = authService.refresh(refreshToken);
-        return ResponseEntity.ok(Map.of("accessToken", newAccessToken));
+    public Map<String, String> refresh(@Valid @RequestBody RefreshRequest request) {
+        return authService.refresh(request.refreshToken());
     }
 }

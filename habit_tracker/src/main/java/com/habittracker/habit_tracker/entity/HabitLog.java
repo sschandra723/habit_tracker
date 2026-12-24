@@ -1,10 +1,21 @@
 package com.habittracker.habit_tracker.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
 import java.time.LocalDate;
 
+/** One day a habit was kept. */
 @Entity
-@Table(name = "habit_logs")
+@Table(name = "habit_logs",
+        uniqueConstraints = @UniqueConstraint(name = "uk_habit_logs_habit_date", columnNames = {"habit_id", "date"}))
 public class HabitLog {
 
     @Id

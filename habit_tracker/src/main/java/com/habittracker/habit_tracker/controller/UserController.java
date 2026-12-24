@@ -1,36 +1,34 @@
 package com.habittracker.habit_tracker.controller;
 
+import com.habittracker.habit_tracker.dto.NameRequest;
 import com.habittracker.habit_tracker.dto.UserDTO;
 import com.habittracker.habit_tracker.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/users")
 public class UserController {
 
-    @Autowired
-    private UserService userService;
+    private final UserService userService;
 
-    // GET /api/users/me
-    @GetMapping("/me")
-    public ResponseEntity<UserDTO> getMyProfile(Authentication auth) {
-        return ResponseEntity.ok(userService.getUserByEmail(auth.getName()));
+    public UserController(UserService userService) {
+        this.userService = userService;
     }
 
-    // PATCH /api/users/me  body: { "name": "New Name" }
+    @GetMapping("/me")
+    public UserDTO getMyProfile(Authentication auth) {
+        return userService.getUserByEmail(auth.getName());
+    }
+
+    /** Body: { "name": "New name" } */
     @PatchMapping("/me")
-    public ResponseEntity<UserDTO> updateMyProfile(
-            @RequestBody Map<String, String> body,
-            Authentication auth) {
-        String newName = body.get("name");
-        if (newName == null || newName.isBlank()) {
-            throw new RuntimeException("Name cannot be empty");
-        }
-        return ResponseEntity.ok(userService.updateName(auth.getName(), newName.trim()));
+    public UserDTO updateMyProfile(@Valid @RequestBody NameRequest request, Authentication auth) {
+        return userService.updateName(auth.getName(), request.name());
     }
 }
