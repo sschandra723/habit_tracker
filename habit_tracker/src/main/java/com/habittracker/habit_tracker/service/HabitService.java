@@ -115,7 +115,7 @@ public class HabitService {
         dto.setGoals(habit.goalHistory().stream()
                 .map(goal -> new GoalDTO(goal.getConstellation(), goal.getStartedOn()))
                 .toList());
-        dto.setCompletedDates(kept);
+        dto.setCompletedDates(kept.stream().distinct().toList()); // the first version could save a day twice
         return dto;
     }
 }

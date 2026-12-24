@@ -1,19 +1,17 @@
 package com.habittracker.habit_tracker;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -21,29 +19,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /** Drives the whole API the way a browser would, against an in-memory database. */
 @SpringBootTest
-@AutoConfigureMockMvc
-class ApiTest {
+class ApiTest extends ApiCalls {
 
-    private static final String PASSWORD = "a-good-password";
     private static final AtomicInteger PEOPLE = new AtomicInteger();
 
-    @Autowired private MockMvc mvc;
-    private final ObjectMapper json = new ObjectMapper();
-
     private record Person(String email, String accessToken, String refreshToken) {}
-
-    private record Reply(int status, JsonNode body) {
-        String message() { return body.path("message").asText(); }
-    }
-
-    private Reply send(HttpMethod method, String path, String token, String body) throws Exception {
-        MockHttpServletRequestBuilder request = MockMvcRequestBuilders.request(method, path);
-        if (token != null) request.header("Authorization", "Bearer " + token);
-        if (body != null) request.contentType(MediaType.APPLICATION_JSON).content(body);
-        MockHttpServletResponse response = mvc.perform(request).andReturn().getResponse();
-        String text = response.getContentAsString();
-        return new Reply(response.getStatus(), json.readTree(text.isEmpty() ? "{}" : text));
-    }
 
     private Person signUp(String name) throws Exception {
         String email = name.toLowerCase() + PEOPLE.incrementAndGet() + "@example.com";
@@ -52,12 +32,6 @@ class ApiTest {
                 {"name":"%s","email":"%s","password":"%s"}""".formatted(name, email, PASSWORD));
         assertEquals(201, reply.status(), reply.body().toString());
         return new Person(email, reply.body().get("accessToken").asText(), reply.body().get("refreshToken").asText());
-    }
-
-    private Reply logIn(String email, String password) throws Exception {
-        return send(HttpMethod.POST, "/api/auth/login", null,
-                """
-                {"email":"%s","password":"%s"}""".formatted(email, password));
     }
 
     private long createHabit(Person owner, String body) throws Exception {
@@ -185,6 +159,21 @@ class ApiTest {
         assertEquals(204, send(HttpMethod.DELETE, path, asha.accessToken(), null).status());
         assertEquals(204, send(HttpMethod.DELETE, path, asha.accessToken(), null).status());
         assertEquals("[]", onlyHabit(asha).get("completedDates").toString());
+    }
+
+    @Test
+    void aDayKeptFromSeveralDevicesAtOnceIsKeptOnce() throws Exception {
+        Person asha = signUp("Asha");
+        String path = "/api/logs/" + createHabit(asha, "{\"name\":\"Read\"}") + "/days/2026-12-24";
+
+        List<Callable<Integer>> devices = Collections.nCopies(8, () -> send(HttpMethod.PUT, path, asha.accessToken(), null).status());
+        try (ExecutorService together = Executors.newFixedThreadPool(devices.size())) {
+            for (Future<Integer> answer : together.invokeAll(devices)) {
+                int status = answer.get();
+                assertEquals(204, status);
+            }
+        }
+        assertEquals("[\"2026-12-24\"]", onlyHabit(asha).get("completedDates").toString());
     }
 
     @Test

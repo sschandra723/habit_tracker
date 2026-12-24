@@ -107,7 +107,8 @@ public class HabitLogService {
         return dto;
     }
 
+    /** Each day once. The first version of the app could save a day twice if its button was pressed twice quickly. */
     private List<LocalDate> keptDays(Long habitId) {
-        return logs.findByHabit_IdOrderByDateAsc(habitId).stream().map(HabitLog::getDate).toList();
+        return logs.findByHabit_IdOrderByDateAsc(habitId).stream().map(HabitLog::getDate).distinct().toList();
     }
 }

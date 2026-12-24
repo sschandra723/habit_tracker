@@ -5,6 +5,7 @@ import com.habittracker.habit_tracker.service.HabitLogService;
 import com.habittracker.habit_tracker.util.Constellations;
 import com.habittracker.habit_tracker.util.Constellations.Constellation;
 import com.habittracker.habit_tracker.util.LocalDays;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -45,7 +46,11 @@ public class HabitLogController {
     public void keep(@PathVariable Long habitId,
                      @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                      Authentication auth) {
-        habitLogService.keep(habitId, auth.getName(), date);
+        try {
+            habitLogService.keep(habitId, auth.getName(), date);
+        } catch (DataIntegrityViolationException keptAlready) {
+            // Another device kept the same day at the same moment. Either way, the day is kept.
+        }
     }
 
     /** Take a day back. Safe to repeat. */
