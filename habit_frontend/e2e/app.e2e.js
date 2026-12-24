@@ -73,6 +73,7 @@ test("the session renews itself", async ({ page }) => {
 test("filling in the calendar finishes a constellation, and the next one starts", async ({ page }) => {
     await start(page, "Read a book");
     await openHabit(page, "Read a book");
+    await expect(page.getByRole("heading", { name: "Read a book" })).toBeVisible();
     const longDate = (daysAgo) =>
         page.evaluate((ago) => {
             const day = new Date();

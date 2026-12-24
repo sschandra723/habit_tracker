@@ -5,6 +5,9 @@
 const VERSION = "__VERSION__";
 const FILES = ["__FILES__"];
 
+/** Hosts differ in the headers they add, and some of those would stop a saved file from being found. */
+const savedCopy = (request) => caches.match(request, { ignoreVary: true });
+
 self.addEventListener("install", (event) => {
     event.waitUntil(
         caches
@@ -30,9 +33,9 @@ self.addEventListener("fetch", (event) => {
 
     if (pathname.startsWith("/assets/")) {
         // Their names change whenever their contents do, so a saved one is never out of date
-        event.respondWith(caches.match(request).then((saved) => saved ?? fetch(request)));
+        event.respondWith(savedCopy(request).then((saved) => saved ?? fetch(request)));
     } else {
         // Everything else might have changed, so what's saved is only for when there's no answer
-        event.respondWith(fetch(request).catch(() => caches.match(request.mode === "navigate" ? "/" : request)));
+        event.respondWith(fetch(request).catch(() => savedCopy(request.mode === "navigate" ? "/" : request)));
     }
 });
