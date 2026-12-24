@@ -50,23 +50,29 @@
 
 .atlas__tools {
     position: absolute;
-    top: 3.75rem;
-    right: calc(var(--gutter) - 0.7rem);
+    top: 3.9rem;
+    right: calc(var(--gutter) - 0.35rem);
     display: flex;
     flex-direction: row-reverse;
     align-items: center;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent); /* readable over a sunset, too */
+}
+
+.atlas__tools button {
+    color: var(--ink);
 }
 
 .atlas__now {
-    padding: 0.5rem 0.7rem;
+    padding: 0.5rem 0.6rem 0.45rem 1.1rem;
     border-radius: 99px;
-    color: var(--ink-soft);
     font-weight: 540;
 }
 
-.atlas__now:hover {
-    background: var(--hover);
-    color: var(--ink);
+@media (hover: hover) {
+    .atlas__now:hover {
+        background: var(--hover);
+    }
 }
 
 .atlas__list {
@@ -96,9 +102,11 @@
     font-weight: 520;
 }
 
-.atlas__list button:hover {
-    background: var(--hover);
-    color: var(--ink);
+@media (hover: hover) {
+    .atlas__list button:hover {
+        background: var(--hover);
+        color: var(--ink);
+    }
 }
 
 .atlas__list button[aria-pressed="true"] {
@@ -130,7 +138,7 @@
 
     .atlas__tools {
         top: auto;
-        right: calc(var(--gutter) - 0.7rem);
+        right: var(--gutter);
         bottom: 9rem;
     }
 

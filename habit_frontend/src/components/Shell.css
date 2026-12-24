@@ -126,10 +126,12 @@
         text-decoration: none;
     }
 
-    .nav__place:hover,
-    .nav__account:hover {
-        background: var(--hover);
-        color: var(--ink);
+    @media (hover: hover) {
+        .nav__place:hover,
+        .nav__account:hover {
+            background: var(--hover);
+            color: var(--ink);
+        }
     }
 
     .nav__place.active,

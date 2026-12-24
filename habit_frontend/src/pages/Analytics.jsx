@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import YearSky, { firstDayShown } from "../components/YearSky";
+import { useTitle } from "../lib/arrival";
 import { addDays, formatDate, WEEKDAYS } from "../lib/dates";
 import { byWeek, byWeekday, dayByDay, hardestWeekday, shareOf } from "../lib/insights";
 import { bestStreak, currentStreak } from "../lib/streaks";
@@ -19,6 +20,7 @@ const days = (count) => `${count} ${count === 1 ? "day" : "days"}`;
 export default function Analytics() {
     const { habits, status, today } = useHabits();
     const [range, setRange] = useState(RANGES[0]);
+    useTitle("Insights");
 
     const year = useMemo(() => dayByDay(habits, firstDayShown(today), today), [habits, today]);
     const anything = habits.some((habit) => habit.completedDates.length > 0);

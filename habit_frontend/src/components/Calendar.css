@@ -54,9 +54,11 @@
     border-color: var(--accent);
 }
 
-.calendar__day:not(:disabled):hover {
-    background: var(--hover);
-    border-color: var(--field-line);
+@media (hover: hover) {
+    .calendar__day:not(:disabled):hover {
+        background: var(--hover);
+        border-color: var(--field-line);
+    }
 }
 
 .calendar__day[aria-pressed="true"] {
@@ -65,8 +67,10 @@
     font-weight: 620;
 }
 
-.calendar__day[aria-pressed="true"]:hover {
-    background: var(--accent-hover);
+@media (hover: hover) {
+    .calendar__day[aria-pressed="true"]:hover {
+        background: var(--accent-hover);
+    }
 }
 
 .calendar__day:disabled {

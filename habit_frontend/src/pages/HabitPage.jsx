@@ -10,6 +10,7 @@ import MarkButton from "../components/MarkButton";
 import MiniFigure from "../components/MiniFigure";
 import SkyCaption from "../components/SkyCaption";
 import SkyWindow from "../components/SkyWindow";
+import { useTitle } from "../lib/arrival";
 import { addDays, describeSchedule, shortDate, weekday } from "../lib/dates";
 import { download, fileName } from "../lib/download";
 import { currentGoal, goalHistory, suggestConstellation } from "../lib/goals";
@@ -31,6 +32,7 @@ export default function HabitPage() {
     const [last, setLast] = useState(null);
     if (found && found !== last) setLast(found);
     const habit = found ?? (String(last?.id) === id ? last : null);
+    useTitle(habit?.name ?? "Habit");
 
     if (habit) return <Habit key={habit.id} habit={habit} />;
     return (
@@ -54,16 +56,18 @@ export default function HabitPage() {
 }
 
 function Habit({ habit }) {
-    const { today, sky: progress } = useHabits();
+    const { habits, today, sky: progress } = useHabits();
     const [params, setParams] = useSearchParams();
     const [editing, setEditing] = useState(false);
     const [finished, setFinished] = useState(null);
-    const [preview, setPreview] = useState(null);
+    const [picked, setPicked] = useState(null); // the next constellation, null until someone picks one
+    const [preview, setPreview] = useState(null); // the one being pointed at
     const keep = useKeeping(setFinished);
 
     const goal = currentGoal(habit) ?? { name: "Crux", days: 5, lit: 0, formedOn: null, dates: [] };
     const choosing = params.has("choose");
     const stopChoosing = () => {
+        setPicked(null);
         setPreview(null);
         setFinished(null);
         setParams({}, { replace: true });
@@ -71,7 +75,9 @@ function Habit({ habit }) {
 
     if (finished && !choosing) return <Celebration {...finished} back="Back to the habit" onDone={() => setFinished(null)} />;
 
-    const shown = choosing && preview && preview !== goal.name ? constellation(preview) : null;
+    const chosen = picked ?? suggestConstellation(habits);
+    const looking = choosing ? (preview ?? chosen) : goal.name;
+    const shown = looking === goal.name ? null : constellation(looking);
     const stars = Object.fromEntries(Object.values(progress).map((entry) => [entry.name, entry.lit]));
 
     return (
@@ -94,7 +100,7 @@ function Habit({ habit }) {
                     Today
                 </Link>
                 {choosing ? (
-                    <Choose habit={habit} goal={goal} onPreview={setPreview} onDone={stopChoosing} />
+                    <Choose habit={habit} goal={goal} chosen={chosen} onChoose={setPicked} onPreview={setPreview} onDone={stopChoosing} />
                 ) : editing ? (
                     <Edit habit={habit} onDone={() => setEditing(false)} />
                 ) : (
@@ -335,9 +341,8 @@ function Edit({ habit, onDone }) {
     );
 }
 
-function Choose({ habit, goal, onPreview, onDone }) {
+function Choose({ habit, goal, chosen, onChoose, onPreview, onDone }) {
     const { habits, sky: progress, chooseConstellation } = useHabits();
-    const [chosen, setChosen] = useState(() => suggestConstellation(habits));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);
 
@@ -365,11 +370,8 @@ function Choose({ habit, goal, onPreview, onDone }) {
             <form className="form" onSubmit={submit}>
                 <ConstellationPicker
                     value={chosen}
-                    onChange={(name) => {
-                        setChosen(name);
-                        onPreview(name);
-                    }}
-                    onPreview={(name) => onPreview(name ?? chosen)}
+                    onChange={onChoose}
+                    onPreview={onPreview}
                     habits={habits}
                     progress={progress}
                     forHabit={habit.id}

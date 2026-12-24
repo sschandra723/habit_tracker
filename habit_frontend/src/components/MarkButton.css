@@ -28,8 +28,10 @@
         transform 0.18s;
 }
 
-.mark:hover .mark__star {
-    background: color-mix(in srgb, var(--accent) 22%, transparent);
+@media (hover: hover) {
+    .mark:hover .mark__star {
+        background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
 }
 
 .mark:active .mark__star {
@@ -46,8 +48,10 @@
     box-shadow: none;
 }
 
-.mark[aria-pressed="true"]:hover .mark__star {
-    background: var(--accent-hover);
+@media (hover: hover) {
+    .mark[aria-pressed="true"]:hover .mark__star {
+        background: var(--accent-hover);
+    }
 }
 
 @keyframes fill {

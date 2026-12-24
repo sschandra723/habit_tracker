@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import "./Dialog.css";
 
 /** A question that has to be answered first. The browser's own dialog handles focus and the Escape key. */
@@ -6,7 +6,8 @@ export default function Dialog({ title, children, confirm, cancel = "Cancel", da
     const dialog = useRef(null);
     const id = useId();
 
-    useEffect(() => {
+    // A layout effect, so it's closed while still on the page: that's when the browser puts the focus back
+    useLayoutEffect(() => {
         const element = dialog.current;
         element.showModal?.();
         return () => element.close?.();

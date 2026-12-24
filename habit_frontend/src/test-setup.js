@@ -21,4 +21,5 @@ afterEach(() => {
     localStorage.clear();
     sessionStorage.clear();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
 });

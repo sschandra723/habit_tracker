@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
 import SkyWindow from "../components/SkyWindow";
+import { useTitle } from "../lib/arrival";
 
 const SOUTH = { ra: 60, dec: -70, fov: 90 }; // a stretch of sky with hardly any of our constellations in it
 
 export default function NotFound() {
+    useTitle("Page not found");
     return (
         <div className="split">
             <SkyWindow className="split__sky" look={SOUTH} lit={{}} />

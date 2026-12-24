@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import ConstellationPicker from "../components/ConstellationPicker";
 import HabitFields from "../components/HabitFields";
 import SkyWindow from "../components/SkyWindow";
+import { useTitle } from "../lib/arrival";
 import { EVERY_DAY } from "../lib/dates";
 import { suggestConstellation } from "../lib/goals";
 import { IDEAS } from "../lib/ideas";
@@ -15,6 +16,7 @@ export default function NewHabit() {
     const navigate = useNavigate();
     const { key } = useLocation();
     const [params] = useSearchParams();
+    useTitle("New habit");
     const [details, setDetails] = useState({ name: "", description: "", schedule: EVERY_DAY });
     const [chosen, setChosen] = useState(() => constellation(params.get("constellation"))?.name ?? null); // null until someone picks
     const [preview, setPreview] = useState(null);

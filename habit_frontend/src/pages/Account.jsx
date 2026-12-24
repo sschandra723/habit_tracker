@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Dialog from "../components/Dialog";
 import SkyWindow from "../components/SkyWindow";
 import { spreadFrom } from "../components/ThemeSwitch";
+import { useTitle } from "../lib/arrival";
 import { daysAsCSV, download } from "../lib/download";
 import { useAuth } from "../state/auth";
 import { useHabits } from "../state/habits";
@@ -24,6 +25,7 @@ export default function Account() {
     const { choice, setChoice } = useTheme();
     const navigate = useNavigate();
     const [asking, setAsking] = useState(false);
+    useTitle("Account");
 
     const leave = () => {
         signOut();

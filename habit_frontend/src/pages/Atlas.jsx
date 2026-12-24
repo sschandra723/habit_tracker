@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
 import MiniFigure from "../components/MiniFigure";
 import SkyWindow from "../components/SkyWindow";
+import { useTitle } from "../lib/arrival";
 import { shortDate } from "../lib/dates";
 import { constellation, CONSTELLATIONS, TOTAL_STARS } from "../sky/constellations";
 import { overheadRA } from "../sky/geometry";
@@ -16,6 +17,7 @@ const overheadNow = () => ({ ra: overheadRA(), dec: 20, fov: 95 });
 export default function Atlas() {
     const { sky: progress, today } = useHabits();
     const sky = useSky();
+    useTitle("Your sky");
     const [picked, setPicked] = useState(null);
     const [look, setLook] = useState(overheadNow);
 

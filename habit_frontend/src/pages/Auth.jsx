@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import Brand from "../components/Brand";
 import ServerNotice from "../components/ServerNotice";
 import SkyWindow from "../components/SkyWindow";
+import { useTitle } from "../lib/arrival";
 import { overheadRA } from "../sky/geometry";
 import { useAuth } from "../state/auth";
 import "./Auth.css";
@@ -22,6 +23,7 @@ function check({ name, email, password }, joining) {
 export default function Auth() {
     const [params] = useSearchParams();
     const joining = params.get("tab") === "signup";
+    useTitle(joining ? "Create your sky" : "Sign in");
     const { mode, signIn, signUp, wakeServer, ended } = useAuth();
     const { state } = useLocation();
     // Decided before asking the server, so that being signed in has exactly one place to lead

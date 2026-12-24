@@ -1,3 +1,8 @@
+/* The shading behind the words is wider than the words, and must not make the page wider than the screen */
+.sky-window {
+    overflow: clip;
+}
+
 .sky-window--explore {
     cursor: grab;
     touch-action: none;

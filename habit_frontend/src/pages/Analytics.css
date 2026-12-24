@@ -134,8 +134,10 @@
     text-underline-offset: 0.25em;
 }
 
-.habits-table a:hover {
-    text-decoration-color: var(--accent);
+@media (hover: hover) {
+    .habits-table a:hover {
+        text-decoration-color: var(--accent);
+    }
 }
 
 .weeks {

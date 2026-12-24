@@ -132,6 +132,11 @@ svg {
     border-radius: 6px;
 }
 
+/* Headings get the focus when a page opens, but there's nothing to do with them */
+h1:focus-visible {
+    outline: none;
+}
+
 ::selection {
     background: var(--accent);
     color: var(--on-accent);
@@ -178,9 +183,11 @@ svg {
         color 0.15s;
 }
 
-.button:hover {
-    border-color: var(--accent);
-    background: var(--hover);
+@media (hover: hover) {
+    .button:hover {
+        border-color: var(--accent);
+        background: var(--hover);
+    }
 }
 
 .button:active {
@@ -193,9 +200,11 @@ svg {
     color: var(--on-accent);
 }
 
-.button--main:hover {
-    border-color: var(--accent-hover);
-    background: var(--accent-hover);
+@media (hover: hover) {
+    .button--main:hover {
+        border-color: var(--accent-hover);
+        background: var(--accent-hover);
+    }
 }
 
 .button--danger {
@@ -203,8 +212,10 @@ svg {
     color: var(--danger);
 }
 
-.button--danger:hover {
-    border-color: var(--danger);
+@media (hover: hover) {
+    .button--danger:hover {
+        border-color: var(--danger);
+    }
 }
 
 .button[disabled],
@@ -221,8 +232,10 @@ svg {
     text-underline-offset: 0.22em;
 }
 
-.link:hover {
-    text-decoration-thickness: 2px;
+@media (hover: hover) {
+    .link:hover {
+        text-decoration-thickness: 2px;
+    }
 }
 
 .icon-button {
@@ -237,9 +250,11 @@ svg {
         color 0.15s;
 }
 
-.icon-button:hover {
-    background: var(--hover);
-    color: var(--ink);
+@media (hover: hover) {
+    .icon-button:hover {
+        background: var(--hover);
+        color: var(--ink);
+    }
 }
 
 .icon-button[disabled] {
@@ -259,6 +274,10 @@ svg {
 }
 
 /* ── Form fields ───────────────────────────────────────────────────────── */
+
+legend {
+    padding: 0;
+}
 
 .field {
     display: grid;
@@ -294,8 +313,10 @@ svg {
     opacity: 0.75;
 }
 
-.input:hover {
-    border-color: var(--ink-soft);
+@media (hover: hover) {
+    .input:hover {
+        border-color: var(--ink-soft);
+    }
 }
 
 .input:focus-visible {
@@ -327,9 +348,11 @@ input[type="checkbox"] {
     border-radius: 5px;
 }
 
-input[type="radio"]:hover,
-input[type="checkbox"]:hover {
-    border-color: var(--accent);
+@media (hover: hover) {
+    input[type="radio"]:hover,
+    input[type="checkbox"]:hover {
+        border-color: var(--accent);
+    }
 }
 
 input[type="radio"]:checked {
@@ -367,6 +390,14 @@ input[type="checkbox"]:checked::before {
     position: relative;
     padding: 1.5rem var(--gutter) 7.5rem;
     background: var(--bg);
+}
+
+.crash {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    min-height: 100vh;
+    padding: 0 var(--gutter);
 }
 
 /* The line under a page's heading */

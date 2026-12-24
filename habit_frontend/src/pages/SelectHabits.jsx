@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SkyWindow from "../components/SkyWindow";
+import { useTitle } from "../lib/arrival";
 import { EVERY_DAY } from "../lib/dates";
 import { suggestConstellation } from "../lib/goals";
 import { IDEAS } from "../lib/ideas";
@@ -24,6 +25,7 @@ function pairUp(names, habits, today) {
 export default function SelectHabits() {
     const { habits, today, create } = useHabits();
     const navigate = useNavigate();
+    useTitle("Choose your habits");
     const [picked, setPicked] = useState([]);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState(null);

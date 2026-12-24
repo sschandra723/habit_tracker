@@ -63,6 +63,19 @@ export default function SkyWindow({ look, focus = null, lit, names = false, date
 
     useExploring(element, sky, explore, onPick);
 
+    // After a tap the note stays up, until the next tap somewhere else or a scroll
+    useEffect(() => {
+        if (!note) return undefined;
+        const close = () => setNote(null);
+        const closeOutside = (event) => element.current?.contains(event.target) || close();
+        window.addEventListener("scroll", close, { passive: true });
+        window.addEventListener("pointerdown", closeOutside);
+        return () => {
+            window.removeEventListener("scroll", close);
+            window.removeEventListener("pointerdown", closeOutside);
+        };
+    }, [note]);
+
     const showNote = (event) => {
         const star = sky?.starAt(event.clientX, event.clientY);
         setNote(star ? { ...star, name: focus } : null);
@@ -74,10 +87,10 @@ export default function SkyWindow({ look, focus = null, lit, names = false, date
             className={`sky-window ${explore ? "sky-window--explore" : ""} ${className}`}
             onPointerMove={showNote}
             onPointerDown={showNote}
-            onPointerLeave={() => setNote(null)}
+            onPointerLeave={(event) => event.pointerType === "mouse" && setNote(null)}
             tabIndex={explore ? 0 : undefined}
-            role={explore ? "application" : undefined}
-            aria-label={label}
+            role={explore ? "application" : children ? "region" : undefined}
+            aria-label={label ?? (children ? "The sky" : undefined)}
         >
             {children}
             {note && note.name === focus && <StarNote {...note} lit={lit[focus] ?? 0} date={dates[note.index]} />}

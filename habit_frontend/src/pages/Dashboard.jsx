@@ -5,6 +5,7 @@ import HabitRow from "../components/HabitRow";
 import Icon from "../components/Icon";
 import SkyCaption from "../components/SkyCaption";
 import SkyWindow from "../components/SkyWindow";
+import { useTitle } from "../lib/arrival";
 import { addDays, formatDate, shortDate, weekday } from "../lib/dates";
 import { currentGoal } from "../lib/goals";
 import { currentStreak } from "../lib/streaks";
@@ -28,6 +29,7 @@ export default function Dashboard() {
     const [focusId, setFocusId] = useState(location.state?.focus ?? null);
     const [finished, setFinished] = useState(null);
     const keep = useKeeping(setFinished);
+    useTitle("Today");
 
     const day = addDays(today, -back);
     const due = habits.filter((habit) => habit.schedule.includes(weekday(day)));

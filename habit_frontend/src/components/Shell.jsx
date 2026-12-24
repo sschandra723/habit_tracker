@@ -2,6 +2,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react
 import { useAuth } from "../state/auth";
 import { HabitsProvider, useHabits } from "../state/habits";
 import Brand from "./Brand";
+import CrashGuard from "./CrashGuard";
 import Icon from "./Icon";
 import LoadFailed from "./LoadFailed";
 import ServerNotice from "./ServerNotice";
@@ -70,7 +71,9 @@ export default function Shell() {
                 </div>
             </header>
             <ServerNotice>You can carry on; everything you mark is saved once it's ready.</ServerNotice>
-            <Page />
+            <CrashGuard key={location.pathname}>
+                <Page />
+            </CrashGuard>
         </HabitsProvider>
     );
 }

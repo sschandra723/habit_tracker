@@ -15,8 +15,10 @@
     text-decoration: none;
 }
 
-.habit-page__back:hover {
-    color: var(--ink);
+@media (hover: hover) {
+    .habit-page__back:hover {
+        color: var(--ink);
+    }
 }
 
 .habit-page__small {

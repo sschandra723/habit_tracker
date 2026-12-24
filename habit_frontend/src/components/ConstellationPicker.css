@@ -28,8 +28,10 @@
     cursor: pointer;
 }
 
-.picker__option:hover {
-    background: var(--hover);
+@media (hover: hover) {
+    .picker__option:hover {
+        background: var(--hover);
+    }
 }
 
 .picker__option:has(:checked) {

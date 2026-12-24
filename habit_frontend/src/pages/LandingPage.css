@@ -19,11 +19,13 @@
     text-decoration: none;
 }
 
-.landing__sign-in:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.35em;
+@media (hover: hover) {
+    .landing__sign-in:hover {
+        text-decoration: underline;
+        text-decoration-color: var(--accent);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 0.35em;
+    }
 }
 
 /* ── Hero ──────────────────────────────────────────────────────────────── */
@@ -197,8 +199,10 @@
     transition: background-color 0.15s;
 }
 
-.missed__day:hover {
-    border-color: var(--accent);
+@media (hover: hover) {
+    .missed__day:hover {
+        border-color: var(--accent);
+    }
 }
 
 .missed__day[aria-pressed="true"] {

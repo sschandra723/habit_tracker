@@ -23,9 +23,11 @@
         border-color 0.15s;
 }
 
-.chip:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: var(--hover);
+@media (hover: hover) {
+    .chip:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: var(--hover);
+    }
 }
 
 .chip[aria-pressed="true"],
@@ -88,5 +90,11 @@
 @media (max-width: 59.99rem) {
     .start__actions {
         bottom: calc(3.9rem + env(safe-area-inset-bottom)); /* clear of the bar along the bottom */
+    }
+}
+
+@media (min-width: 60rem) {
+    .start__actions {
+        margin-right: -1.5rem; /* as far as the page goes, and not onto the sky */
     }
 }

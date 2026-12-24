@@ -1,6 +1,8 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Shell from "./components/Shell";
+import { lazyPage } from "./lazyPage";
+import { Arrival } from "./lib/arrival";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
 import LandingPage from "./pages/LandingPage";
@@ -11,13 +13,12 @@ import { SkyProvider } from "./state/sky";
 import { ThemeProvider } from "./state/theme";
 import { ToastProvider } from "./state/toasts";
 
-// Loaded when they're first opened, so the first visit stays light
-const Account = lazy(() => import("./pages/Account"));
-const Analytics = lazy(() => import("./pages/Analytics"));
-const Atlas = lazy(() => import("./pages/Atlas"));
-const HabitPage = lazy(() => import("./pages/HabitPage"));
-const NewHabit = lazy(() => import("./pages/NewHabit"));
-const SelectHabits = lazy(() => import("./pages/SelectHabits"));
+const Account = lazyPage(() => import("./pages/Account"));
+const Analytics = lazyPage(() => import("./pages/Analytics"));
+const Atlas = lazyPage(() => import("./pages/Atlas"));
+const HabitPage = lazyPage(() => import("./pages/HabitPage"));
+const NewHabit = lazyPage(() => import("./pages/NewHabit"));
+const SelectHabits = lazyPage(() => import("./pages/SelectHabits"));
 
 /** Anyone who's signed in goes straight to their habits. */
 function Home() {
@@ -50,6 +51,7 @@ export default function App() {
 
                                     <Route path="*" element={<NotFound />} />
                                 </Routes>
+                                <Arrival />
                             </Suspense>
                         </SkyProvider>
                     </BrowserRouter>

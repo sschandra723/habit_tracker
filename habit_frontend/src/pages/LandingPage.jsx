@@ -6,6 +6,7 @@ import MiniFigure from "../components/MiniFigure";
 import SkyWindow from "../components/SkyWindow";
 import ThemeSwitch from "../components/ThemeSwitch";
 import YearSky, { firstDayShown } from "../components/YearSky";
+import { useTitle } from "../lib/arrival";
 import { addDays, EVERY_DAY, formatDate, lastDays, longDate, todayISO } from "../lib/dates";
 import { sampleHabits } from "../lib/demo";
 import { dayByDay } from "../lib/insights";
@@ -21,6 +22,7 @@ const REPO = "https://github.com/sschandra723/habit_tracker";
 
 export default function LandingPage() {
     const { wakeServer } = useAuth();
+    useTitle(null);
 
     // By the time someone has read the page and signed up, the server is awake
     useEffect(() => {

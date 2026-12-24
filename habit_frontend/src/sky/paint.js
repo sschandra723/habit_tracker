@@ -114,11 +114,12 @@ function paintGrid(g, view) {
     g.stroke();
 }
 
-function paintSpecks(g, view, specks) {
+function paintSpecks(g, view, specks, detail) {
+    const step = 3 * Math.round(1 / detail);
     g.fillStyle = view.palette.speck;
     g.globalAlpha = Math.min(1, Math.max(0.25, (view.fov - 8) / 45));
     const { right: r, up: u, forward: f, cx, cy, scale, width, height } = view;
-    for (let i = 0; i < specks.length; i += 3) {
+    for (let i = 0; i < specks.length; i += step) {
         const x = specks[i], y = specks[i + 1], z = specks[i + 2];
         const depth = x * f[0] + y * f[1] + z * f[2];
         if (depth < -0.2) continue;
@@ -133,9 +134,9 @@ function paintSpecks(g, view, specks) {
     g.globalAlpha = 1;
 }
 
-function paintStars(g, view, stars) {
+function paintStars(g, view, stars, detail) {
     // Faintest first, so bright stars end up on top. The list is sorted brightest first.
-    for (let i = stars.length - 1; i >= 0; i--) {
+    for (let i = Math.floor(stars.length * detail) - 1; i >= 0; i--) {
         const star = stars[i];
         const at = project(view, star.vector);
         if (!at || !isOn(view, at)) continue;
@@ -154,8 +155,11 @@ function paintStars(g, view, stars) {
     g.globalAlpha = 1;
 }
 
-/** Everything that only changes when the camera moves. */
-export function paintBackdrop(g, view, field) {
+/**
+ * Everything that only changes when the camera moves.
+ * @param detail  from 0 to 1, how much of the faint background to draw
+ */
+export function paintBackdrop(g, view, field, detail = 1) {
     const sky = g.createLinearGradient(0, 0, 0, view.height);
     sky.addColorStop(0, view.background[0]);
     sky.addColorStop(0.55, view.background[1]);
@@ -164,8 +168,8 @@ export function paintBackdrop(g, view, field) {
     g.fillRect(0, 0, view.width, view.height);
 
     paintGrid(g, view);
-    paintSpecks(g, view, field.specks);
-    paintStars(g, view, field.stars);
+    paintSpecks(g, view, field.specks, detail);
+    paintStars(g, view, field.stars, detail);
 }
 
 // ── Constellations ───────────────────────────────────────────────────────
@@ -295,32 +299,70 @@ function paintFlare(g, view, x, y, progress) {
     g.globalAlpha = 1;
 }
 
-/** Names of all the constellations, brighter for the ones being lit. Where two would overlap, the busier one wins. */
-export function paintNames(g, view, lit) {
+const STICKY = 3; // how much better another side has to be before a name moves there
+
+/**
+ * Names of the constellations, brighter for the ones being lit. Each goes on whichever side of its
+ * figure covers the fewest stars and lines. Where two names would overlap, the busier one wins.
+ *
+ * @param sides  a Map to remember which side each name is on, so they don't hop about while the sky turns
+ * @returns where each name ended up: [{ name, left, right, top, bottom }]
+ */
+export function paintNames(g, view, lit, sides) {
+    const figures = [];
+    const inTheWay = [];
+    for (const shape of CONSTELLATIONS) {
+        const at = shape.stars.map((star, i) => (shape.figure.has(i) ? project(view, star.vector) : null));
+        const points = [...shape.figure].map((i) => at[i]);
+        if (points.some((point) => !point) || !points.some((point) => isOn(view, point, 120))) continue;
+        inTheWay.push(...points);
+        for (const [from, to] of shape.lines) {
+            for (const t of [0.17, 0.33, 0.5, 0.67, 0.83]) {
+                inTheWay.push([at[from][0] + (at[to][0] - at[from][0]) * t, at[from][1] + (at[to][1] - at[from][1]) * t]);
+            }
+        }
+        const xs = points.map((point) => point[0]);
+        const ys = points.map((point) => point[1]);
+        figures.push({ shape, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) });
+    }
+
+    const progress = ({ shape }) => (lit[shape.name] ?? 0) / shape.days;
     const placed = [];
-    const shapes = [...CONSTELLATIONS].sort((a, b) => (lit[b.name] ?? 0) / b.days - (lit[a.name] ?? 0) / a.days);
     g.textAlign = "center";
     g.textBaseline = "top";
-    for (const shape of shapes) {
+    for (const { shape, left, right, top, bottom } of figures.sort((a, b) => progress(b) - progress(a))) {
         const count = lit[shape.name] ?? 0;
-        const points = [...shape.figure].map((i) => project(view, shape.stars[i].vector));
-        if (points.some((p) => !p)) continue;
-        const xs = points.map((p) => p[0]);
-        const ys = points.map((p) => p[1]);
-        const x = (Math.min(...xs) + Math.max(...xs)) / 2;
         const size = count ? 17 : 14;
         g.font = `400 ${size}px "Kalnia Variable", serif`;
-        const half = g.measureText(shape.name).width / 2 + 6;
+        const half = g.measureText(shape.name).width / 2;
+        const [x, y] = [(left + right) / 2, (top + bottom - size) / 2];
 
-        // Below the figure if there's room, otherwise above it
-        const spot = [Math.max(...ys) + 12, Math.min(...ys) - size - 14].find(
-            (y) => isOn(view, [x, y]) && !placed.some((other) => Math.abs(other.x - x) < other.half + half && Math.abs(other.y - y) < 21),
+        const spots = [
+            ["below", x, bottom + 12, 0],
+            ["above", x, top - size - 14, 0.4],
+            ["right", right + half + 14, y, 0.6],
+            ["left", left - half - 14, y, 0.6],
+        ].map(([side, cx, y0, cost]) => {
+            const box = { name: shape.name, left: cx - half - 5, right: cx + half + 5, top: y0 - 4, bottom: y0 + size + 5 };
+            const inside = ([px, py]) => px > box.left && px < box.right && py > box.top && py < box.bottom;
+            const cut = box.left < 0 || box.right > view.width || box.top < 0 || box.bottom > view.height;
+            return { side, cx, y0, box, cost: cost + inTheWay.filter(inside).length + (cut ? 4 : 0) };
+        });
+        const free = spots.filter(
+            ({ box }) =>
+                box.right > 0 && box.left < view.width && !placed.some((other) => box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top),
         );
-        if (spot === undefined) continue;
-        placed.push({ x, y: spot, half });
+        if (!free.length) continue;
+        const best = free.reduce((a, b) => (b.cost < a.cost ? b : a));
+        const before = free.find(({ side }) => side === sides.get(shape.name));
+        const spot = before && before.cost < best.cost + STICKY ? before : best;
+
+        sides.set(shape.name, spot.side);
+        placed.push(spot.box);
         g.fillStyle = count === shape.days ? view.palette.lit : count ? view.palette.label : view.palette.otherLabel;
-        g.fillText(shape.name, x, spot);
+        g.fillText(shape.name, spot.cx, spot.y0);
     }
+    return placed;
 }
 
 /** A streak that crosses the sky and burns out. */

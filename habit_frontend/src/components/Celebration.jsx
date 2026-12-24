@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { focusHeading, useTitle } from "../lib/arrival";
 import { constellation, CONSTELLATIONS } from "../sky/constellations";
 import { savePicture } from "../sky/poster";
 import { useHabits } from "../state/habits";
@@ -21,8 +22,11 @@ export default function Celebration({ habit, goal, back, onDone }) {
     const formed = CONSTELLATIONS.filter((c) => progress[c.name]?.lit === c.days).length;
     const everything = formed === CONSTELLATIONS.length;
 
+    useTitle(`${goal.name} is formed`);
     useEffect(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
         heading.current.focus({ preventScroll: true });
+        return () => requestAnimationFrame(focusHeading); // back on the page it interrupted
     }, []);
 
     useEffect(() => {

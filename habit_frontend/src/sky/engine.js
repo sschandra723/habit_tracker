@@ -1,7 +1,8 @@
 // Runs the live sky: where the camera is, what is being lit, and when to redraw.
 //
 // The stars behind are painted once onto a spare canvas and reused until the camera moves, so a
-// sky that is only shimmering costs almost nothing.
+// sky that is only shimmering costs almost nothing. While the camera moves every frame is new, so
+// they go straight onto the screen, and a slow device leaves out the faintest until it stops.
 
 import { CONSTELLATIONS, constellation } from "./constellations";
 import { loadField } from "./field";
@@ -14,6 +15,8 @@ const FLARE_MS = 950;
 const RETRACE_MS = 2600;
 const METEOR_MS = 1100;
 const SHIMMER_FRAME_MS = 70;
+const MOVING_MS = 250; // two new pictures within this time mean the camera is moving, even on a slow device
+const EASY_MS = 7; // more work than this per frame, and the faintest stars are left out while it moves
 const ZOOM = { closest: 15, widest: 130 }; // degrees of sky
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -41,8 +44,13 @@ export class SkyEngine {
         this.glide = null;
 
         this.windows = 0;
-        this.stale = true; // the spare canvas needs painting
-        this.dirty = true; // the visible canvas does
+        this.stale = true; // the camera or the scene changed since the last frame
+        this.spareIsOld = false; // the last frames went straight onto the screen
+        this.dirty = true; // something small changed, so the screen needs painting
+        this.movedAt = 0;
+        this.load = 0; // roughly how hard a moving frame is for this device, in ms
+        this.sides = new Map(); // which side of its figure each name is on
+        this.names = []; // and where on screen that is
         this.lastPaint = 0;
         this.request = null;
         this.tick = this.tick.bind(this);
@@ -279,13 +287,15 @@ export class SkyEngine {
     /** The constellation at a point on screen, going by its figure and name. */
     constellationAt(x, y) {
         if (!this.size) return null;
+        const named = this.names.find((box) => x > box.left && x < box.right && y > box.top && y < box.bottom);
+        if (named) return named.name;
         const view = this.viewFrom({ ...this.camera, frame: this.frame });
         let best = null;
         for (const shape of CONSTELLATIONS) {
             const points = [...shape.figure].map((i) => project(view, shape.stars[i].vector)).filter(Boolean);
             if (points.length < shape.figure.size) continue;
             const [left, right] = [Math.min(...points.map((p) => p[0])) - 18, Math.max(...points.map((p) => p[0])) + 18];
-            const [top, bottom] = [Math.min(...points.map((p) => p[1])) - 18, Math.max(...points.map((p) => p[1])) + 36];
+            const [top, bottom] = [Math.min(...points.map((p) => p[1])) - 18, Math.max(...points.map((p) => p[1])) + 18];
             if (x < left || x > right || y < top || y > bottom) continue;
             const distance = Math.min(...points.map((p) => Math.hypot(p[0] - x, p[1] - y)));
             if (distance < (best?.distance ?? Infinity)) best = { name: shape.name, distance };
@@ -344,34 +354,46 @@ export class SkyEngine {
         }
         this.effects = this.effects.filter((effect) => effect.end > now);
 
-        const moving = this.stale || this.effects.length > 0;
-        if (this.size && this.frame && (moving || this.dirty || now - this.lastPaint > SHIMMER_FRAME_MS)) {
+        const changing = this.stale || this.effects.length > 0;
+        if (this.size && this.frame && (changing || this.dirty || now - this.lastPaint > SHIMMER_FRAME_MS)) {
             this.paint(now);
             this.lastPaint = now;
             this.dirty = false;
         }
 
         // Keep going while there's something to show. When motion is reduced, one frame is enough.
-        if (!this.still || this.flight || this.stale) this.request = requestAnimationFrame(this.tick);
+        if (!this.still || this.flight || this.stale || this.spareIsOld) this.request = requestAnimationFrame(this.tick);
+    }
+
+    /** Everything that stays the same until the camera or the scene changes. */
+    paintBehind(g, view, detail) {
+        g.setTransform(this.size.density, 0, 0, this.size.density, 0, 0);
+        paintBackdrop(g, view, this.field, detail);
+        for (const shape of CONSTELLATIONS) if (!this.scene.lit[shape.name] && shape.name !== this.scene.focus) paintOutline(g, view, shape);
+        this.names = this.scene.names ? paintNames(g, view, this.scene.lit, this.sides) : [];
     }
 
     paint(now) {
-        const { density } = this.size;
-        const view = this.currentView();
-
-        if (this.stale) {
-            const g = this.spareContext;
-            g.setTransform(density, 0, 0, density, 0, 0);
-            paintBackdrop(g, view, this.field);
-            for (const shape of CONSTELLATIONS) if (!this.scene.lit[shape.name] && shape.name !== this.scene.focus) paintOutline(g, view, shape);
-            if (this.scene.names) paintNames(g, view, this.scene.lit);
-            this.stale = false;
-        }
-
         const g = this.context;
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.drawImage(this.spare, 0, 0);
-        g.setTransform(density, 0, 0, density, 0, 0);
+        const view = this.currentView();
+        const sinceMove = now - this.movedAt;
+
+        if (this.stale && sinceMove < MOVING_MS) {
+            const started = performance.now();
+            const detail = this.load > EASY_MS ? clamp(EASY_MS / this.load, 0.15, 1) : 1;
+            this.paintBehind(g, view, detail);
+            // Drawing can also be slow after this function is done, which shows as a late next frame
+            this.load = mix(this.load, Math.max((performance.now() - started) / detail, sinceMove - 12), 0.2);
+            this.spareIsOld = true;
+        } else {
+            if (this.stale || this.spareIsOld) this.paintBehind(this.spareContext, view, 1);
+            this.spareIsOld = false;
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.drawImage(this.spare, 0, 0);
+            g.setTransform(this.size.density, 0, 0, this.size.density, 0, 0);
+        }
+        if (this.stale) this.movedAt = now;
+        this.stale = false;
 
         const clock = this.still ? null : now;
         for (const shape of CONSTELLATIONS) {

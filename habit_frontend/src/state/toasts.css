@@ -34,9 +34,11 @@
     font-weight: 600;
 }
 
-.toast__action:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+@media (hover: hover) {
+    .toast__action:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
 }
 
 .toast__close {
@@ -49,9 +51,11 @@
     color: var(--ink-soft);
 }
 
-.toast__close:hover {
-    background: var(--hover);
-    color: var(--ink);
+@media (hover: hover) {
+    .toast__close:hover {
+        background: var(--hover);
+        color: var(--ink);
+    }
 }
 
 .toast__close svg {
