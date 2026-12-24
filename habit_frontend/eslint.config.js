@@ -16,4 +16,5 @@ export default [
         },
     },
     { files: ["*.config.js"], languageOptions: { globals: globals.node } },
+    { files: ["src/service-worker.js"], languageOptions: { globals: globals.serviceworker } },
 ];

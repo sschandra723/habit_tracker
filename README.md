@@ -1,74 +1,106 @@
-# 🌌 Habit Tracker
+# 🌌 HabitTracker
 
-A full-stack habit tracking application designed to help users build consistency through daily streaks and track progress with a clean, interactive interface.
+Pick a habit and a constellation. Each day you keep the habit, one of its real stars lights up, until the whole figure is yours.
 
----
+**[Open the app](https://habit-tracker-constellation.vercel.app)** or **[look around the demo](https://habit-tracker-constellation.vercel.app/demo)**, which needs no account.
 
-## 🚀 Live Demo
+![Today's habits beside the night sky, with Perseus partly lit](docs/today.webp)
 
-🔗 https://habit-tracker-constellation.vercel.app
+## What it does
 
+- **One star a day.** Eleven real constellations, from Crux (5 days) to Ophiuchus (150 days). Missing a day ends the streak, but nothing you've lit goes out.
+- **One sky behind everything.** It's drawn live from 5,000 real stars, follows the clock from dusk to dawn, and turns as you move through the app. You can drag it, zoom it and look up any star.
+- **Only the days you choose.** A Monday, Wednesday and Friday habit isn't broken by a Tuesday.
+- **Forgiving.** Forgot to mark it? Fill in the day. Pressed the wrong one? Take it back.
+- **Never loses a day.** The app opens and marks days without a connection, or while the server is asleep, and saves them as soon as it can.
+- **Insights.** A whole year at a glance, your hardest weekday, and how each habit is holding up.
+- **Yours to keep.** Save a finished constellation as a picture, add reminders to your own calendar, and download everything as a spreadsheet.
+- **For everyone.** Night and day themes, full keyboard and screen reader support, and it calms down if your device asks for less motion.
 
----
+| The whole sky, at dusk | A year of habits |
+| --- | --- |
+| ![A map of the sky with five constellations lit in gold](docs/sky.webp) | ![A year of dots, a chart of weekdays and a table of habits](docs/insights.webp) |
 
-## 🌐 Landing Page
+![The app on three phones: today, a habit's calendar, and a constellation that has just been finished](docs/phone.webp)
 
-The landing page serves as the first impression of the application, giving users a quick overview and guiding them into the app.
+The day theme looks like the glass plates astronomers used to photograph the sky on: black stars, pale ground.
 
-- 🚀 Introduces the Habit Tracker concept
-- 🔥 Highlights streak tracking & milestones
-- 📊 Showcases analytics capabilities
-- 🎯 Provides clear navigation to login/signup
+![A habit's page in the day theme](docs/habit-day.webp)
 
-<img width="1894" height="949" alt="image" src="https://github.com/user-attachments/assets/6bf46144-04d0-470f-ba2a-be50eb9eafe4" />
-<img width="1897" height="608" alt="image" src="https://github.com/user-attachments/assets/9cad14a6-665e-436a-83c0-68556ae2081a" />
-<img width="1897" height="608" alt="image" src="https://github.com/user-attachments/assets/5a4e1857-db29-46be-a7a3-9f88f16f0e6a" />
-<img width="1045" height="897" alt="image" src="https://github.com/user-attachments/assets/22c918eb-5775-4fcc-a118-956c310c8d55" />
+## How it's built
 
+| | |
+| --- | --- |
+| Frontend | React 19, React Router and Vite. The sky is plain Canvas 2D, and there are no UI or animation libraries. Hosted on Vercel. |
+| Backend | Java 21, Spring Boot, Spring Security with JWT, and Spring Data JPA. Hosted on Render. |
+| Database | PostgreSQL on Supabase |
 
+A few decisions worth knowing about:
 
----
+- **The browser decides what day it is.** Dates travel as plain `YYYY-MM-DD` in local time. A server in another time zone would put a tick made at half past midnight in India on the day before.
+- **Marks go through an outbox** (`src/lib/outbox.js`). They show at once, are kept on the device, and are retried until the server has them.
+- **Streak rules are written once and tested twice.** Java and JavaScript both have to pass the cases in [`streak-cases.json`](habit_tracker/src/test/resources/streak-cases.json).
+- **Every habit is looked up together with its owner** (`HabitRepository.requireOwned`), so someone else's habit looks the same as one that doesn't exist.
 
-## ✨ Features
+## Run it yourself
 
-- 🔐 User authentication with secure login/signup (JWT)
-- 📝 Create and manage daily habits
-- 🔥 Track current and best streaks
-- 📊 Analytics dashboard for progress tracking
-- 🌌 Constellation-based milestone system
-- ⚡ Responsive and modern UI
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and [Node](https://nodejs.org) 22 or newer.
 
----
+```bash
+docker compose up          # the database, and the server on localhost:8080
+```
 
-## 🖼️ Screenshots
+Then, in another terminal:
 
-### 🏠 Dashboard
-<img width="1908" height="557" alt="image" src="https://github.com/user-attachments/assets/059e6e2f-43ea-41b9-a6b9-c5ef5002acff" />
+```bash
+cd habit_frontend
+npm install
+npm start                  # the app on localhost:3000
+```
 
+To run the server without Docker, use Java 21, set the variables below and run `./mvnw spring-boot:run` in `habit_tracker`.
 
-### 📊 Analytics
-<img width="1900" height="777" alt="image" src="https://github.com/user-attachments/assets/0ff0bcad-95dc-4c64-b44d-6f648affeb07" />
+### Settings
 
+| For | Variable | |
+| --- | --- | --- |
+| Backend | `DB_URL` | For example `jdbc:postgresql://localhost:5432/postgres` |
+| Backend | `DB_USERNAME`, `DB_PASSWORD` | |
+| Backend | `DB_SSLMODE` | `require` unless you set it. Use `disable` for a local database. |
+| Backend | `JWT_SECRET` | At least 32 characters, and kept secret |
+| Backend | `CORS_ORIGINS` | Addresses the frontend is served from, separated by commas |
+| Backend | `PORT` | `8080` unless you set it |
+| Frontend | `REACT_APP_API_URL` | Where the backend is. `http://localhost:8080` unless you set it. |
 
-### 🔐 Login Page
-<img width="1919" height="934" alt="image" src="https://github.com/user-attachments/assets/76f9dcaa-7ff1-45ce-89d2-0e3d2e5d70b6" />
+### Tests
 
----
+```bash
+cd habit_frontend && npm run lint && npm test     # the frontend by itself
+cd habit_tracker && ./mvnw verify                 # the backend by itself
+cd habit_frontend && npm run build && npm run test:browser   # both, in a real browser, with docker compose up
+```
 
-## 🏗️ Tech Stack
+GitHub runs all three on every push. It also starts the new version on a database made by the first one, because that's what happens when it goes live.
 
-### Frontend
-- React.js
-- Tailwind CSS
+## API
 
-### Backend
-- Spring Boot
-- Spring Security (JWT)
-- Spring Data JPA
+Send the access token as `Authorization: Bearer …`. It lasts 15 minutes; the refresh token lasts a week and is replaced each time it's used. Errors look like `{ "message": "…", "status": 400 }`.
 
-### Database
-- PostgreSQL (Supabase)
+| | |
+| --- | --- |
+| `POST /api/auth/signup` | Create an account and get tokens |
+| `POST /api/auth/login` | Get tokens |
+| `POST /api/auth/refresh` | Swap a refresh token for a new pair |
+| `GET /api/users/me` | Who's signed in |
+| `PATCH /api/users/me` | Change your name |
+| `GET /api/habits` | Every habit, with its days and constellations |
+| `POST /api/habits` | Create a habit |
+| `PUT /api/habits/{id}` | Change its name, note or weekdays |
+| `PATCH /api/habits/{id}/constellation` | Work towards another constellation |
+| `DELETE /api/habits/{id}` | Delete it, and its days |
+| `PUT /api/logs/{id}/days/{date}` | Keep a day |
+| `DELETE /api/logs/{id}/days/{date}` | Take a day back |
 
-### Deployment
-- Frontend → Vercel
-- Backend → Render
+## Where the stars come from
+
+Positions, brightness and colours are from the Hipparcos catalogue, and the figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn, used under its [BSD 3-Clause licence](habit_frontend/public/star-data-licence.txt). [`build-sky-data.py`](habit_frontend/scripts/build-sky-data.py) turns them into the two small files the app loads.

@@ -52,18 +52,34 @@ jobs:
           TEST_POSTGRES_USER: postgres
           TEST_POSTGRES_PASSWORD: postgres
 
-      - name: Build the container, and start it with the settings the live one has
-        run: |
-          docker build --tag habit-tracker .
-          docker run --detach --name app --network host \
-            --env DB_URL=jdbc:postgresql://localhost:5432/postgres \
-            --env DB_USERNAME=postgres \
-            --env DB_PASSWORD=postgres \
-            --env DB_SSLMODE=disable \
-            --env JWT_SECRET=only-for-this-check-0123456789abcdef \
-            habit-tracker
-          curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+  together:
+    name: Frontend and backend together
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: habit_frontend/package-lock.json
 
-      - name: What the container said
+      - name: Start the database and the server, as the README says
+        run: docker compose up --build --detach
+
+      - name: Build the app
+        working-directory: habit_frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+
+      - name: Wait for the server
+        run: curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+
+      - name: Use it in a real browser
+        working-directory: habit_frontend
+        run: npm run test:browser
+
+      - name: What the server said
         if: failure()
-        run: docker logs app
+        run: docker compose logs server

@@ -51,8 +51,12 @@ export default function LandingPage() {
                     Star positions come from the Hipparcos catalogue, by way of{" "}
                     <a href="https://github.com/ofrohn/d3-celestial" className="link">
                         d3-celestial
+                    </a>{" "}
+                    (
+                    <a href="/star-data-licence.txt" className="link">
+                        licence
                     </a>
-                    .
+                    ).
                 </p>
                 <a href={REPO} className="link">
                     Source on GitHub
