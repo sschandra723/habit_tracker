@@ -71,12 +71,12 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
 
       - name: Wait for the server
         run: curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/health
 
-      - name: Use it in a real browser
+      - name: Use it in Chrome, Firefox and on an iPhone
         working-directory: habit_frontend
         run: npm run test:browser
 

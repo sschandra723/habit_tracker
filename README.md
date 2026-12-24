@@ -77,7 +77,7 @@ To run the server without Docker, use Java 21, set the variables below and run `
 ```bash
 cd habit_frontend && npm run lint && npm test     # the frontend by itself
 cd habit_tracker && ./mvnw verify                 # the backend by itself
-cd habit_frontend && npm run build && npm run test:browser   # both, in a real browser, with docker compose up
+cd habit_frontend && npm run build && npm run test:browser   # both, in real browsers, with docker compose up
 ```
 
 GitHub runs all three on every push. It also starts the new version on a database made by the first one, because that's what happens when it goes live.

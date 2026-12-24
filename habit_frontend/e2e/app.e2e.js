@@ -134,7 +134,7 @@ test("the demo needs no account", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Habit by habit" })).toBeVisible();
 });
 
-test.describe("without a connection", () => {
+test.describe("without a connection @chrome", () => {
     test.use({ serviceWorkers: "allow" });
 
     test("the app opens, and saves the day once it's back", async ({ page, context }) => {
@@ -155,7 +155,7 @@ test.describe("without a connection", () => {
     });
 });
 
-test.describe("on a phone", () => {
+test.describe("on an Android phone @chrome", () => {
     const { viewport, isMobile, hasTouch, userAgent, deviceScaleFactor } = devices["Pixel 7"];
     test.use({ viewport, isMobile, hasTouch, userAgent, deviceScaleFactor });
 
