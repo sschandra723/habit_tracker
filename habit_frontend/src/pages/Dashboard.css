@@ -1,0 +1,98 @@
+.today__head {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+}
+
+.today__count {
+    min-height: 1.6rem;
+    margin-top: 0.5rem;
+    color: var(--ink-soft);
+    font-size: 1.1rem;
+}
+
+.today__days {
+    display: flex;
+    margin-right: -0.5rem;
+}
+
+/* The rows line their rings up with the heading, so their padding hangs outside */
+.today__list {
+    display: grid;
+    gap: 0.15rem;
+    margin: 0 -0.75rem 0 -0.95rem;
+}
+
+.today__rest {
+    margin: 1.75rem 0 0.4rem;
+    font-size: 1.3rem;
+}
+
+.today__new {
+    margin-top: 1.6rem;
+}
+
+.today__unsaved {
+    margin-bottom: 1.1rem;
+    padding: 0.75rem 1rem 0.7rem;
+    border: 1px solid var(--field-line);
+    border-radius: 12px;
+    font-size: 1rem;
+}
+
+.today__demo {
+    max-width: 32rem;
+    margin-top: 2rem;
+    color: var(--ink-soft);
+    font-size: 1rem;
+}
+
+.today__empty {
+    max-width: 28rem;
+    padding-top: 0.5rem;
+}
+
+.today__empty p {
+    margin: 0.6rem 0 1.4rem;
+    color: var(--ink-soft);
+}
+
+.today__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.today__loading {
+    display: grid;
+    gap: 0.9rem;
+}
+
+.today__loading > span:not(.sr-only) {
+    height: 3.6rem;
+    border-radius: 16px;
+    background: var(--hover);
+    animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+.today__loading > span:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+.today__loading > span:nth-child(4) {
+    animation-delay: 0.4s;
+}
+
+@keyframes breathe {
+    to {
+        opacity: 0.4;
+    }
+}
+
+@media (max-width: 59.99rem) {
+    .today__new {
+        display: none; /* the bar along the bottom has one */
+    }
+}

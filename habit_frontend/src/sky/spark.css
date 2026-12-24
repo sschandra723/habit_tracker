@@ -1,0 +1,13 @@
+.spark {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 50;
+    width: 4.5rem;
+    height: 4px;
+    border-radius: 99px;
+    background: linear-gradient(to right, transparent, var(--accent) 88%, var(--ink));
+    offset-anchor: 100% 50%;
+    offset-rotate: auto;
+    pointer-events: none;
+}

@@ -1,0 +1,46 @@
+.sky-window--explore {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.sky-window--explore:active {
+    cursor: grabbing;
+}
+
+.sky-window--explore:focus-visible {
+    outline-offset: -6px;
+}
+
+/* A few words beside a star. Positioned on the screen, because the sky doesn't scroll. */
+.star-note {
+    position: fixed;
+    z-index: 5;
+    width: max-content;
+    max-width: 15rem;
+    margin: -1.1rem 0 0 1.25rem;
+    padding: 0.6rem 0.85rem 0.55rem;
+    border: 1px solid var(--field-line);
+    border-radius: 12px;
+    background: var(--raised);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    pointer-events: none;
+}
+
+.star-note--left {
+    transform: translateX(calc(-100% - 2.5rem));
+}
+
+.star-note strong {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.star-note p {
+    color: var(--ink-soft);
+}
+
+.star-note strong + p {
+    color: var(--ink);
+}

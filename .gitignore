@@ -2,7 +2,7 @@
 target/
 
 # Frontend
-habit_frontendfrontend/node_modules
+habit_frontend/node_modules
 habit_frontend/build
 
 # Env files

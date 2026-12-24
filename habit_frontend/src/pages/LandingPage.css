@@ -1,0 +1,342 @@
+.landing__bar {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: var(--nav);
+    padding: 0 calc(var(--gutter) - 0.6rem) 0 var(--gutter);
+}
+
+.landing__bar .brand {
+    margin-right: auto;
+}
+
+.landing__sign-in {
+    padding: 0.5rem 0.6rem;
+    font-weight: 540;
+    text-decoration: none;
+}
+
+.landing__sign-in:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+}
+
+/* ── Hero ──────────────────────────────────────────────────────────────── */
+
+.hero {
+    position: relative;
+    display: grid;
+    align-items: end;
+    min-height: 100vh;
+    min-height: 100svh;
+}
+
+.hero__sky {
+    position: absolute;
+    inset: 0;
+    padding: 4.25rem 1.5rem 27.5rem;
+}
+
+.hero__words {
+    position: relative;
+    z-index: 2; /* above the next part, which fades up over the end of this one */
+    padding: 0 var(--gutter) 2.5rem;
+    pointer-events: none;
+}
+
+.hero__words::before {
+    content: "";
+    position: absolute;
+    inset: -4rem 0 0;
+    z-index: -1;
+    background: linear-gradient(to top, var(--bg) 70%, var(--bg-clear));
+    pointer-events: none;
+}
+
+.hero__words > * {
+    pointer-events: auto;
+}
+
+.hero h1 {
+    font-size: clamp(2.7rem, 1.3rem + 5.6vw, 5.9rem);
+    line-height: 1.02;
+    letter-spacing: -0.022em;
+}
+
+.hero__words > p {
+    max-width: 33rem;
+    margin-top: 1rem;
+    font-size: clamp(1.1rem, 1rem + 0.35vw, 1.3rem);
+    pointer-events: none;
+}
+
+.hero__try {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 1.1rem 0 1.3rem -0.65rem;
+}
+
+.hero__try p {
+    display: grid;
+    line-height: 1.35;
+}
+
+.hero__try strong {
+    font-size: 1.2rem;
+    font-weight: 580;
+}
+
+.hero__try span {
+    color: var(--ink-soft);
+}
+
+.hero__ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+}
+
+@media (min-width: 60rem) {
+    .hero {
+        align-items: center;
+        min-height: max(100vh, 42rem);
+    }
+
+    .hero__sky {
+        padding: 5.5rem 3rem 3rem 46%;
+    }
+
+    .hero__words {
+        max-width: 50rem;
+        padding: 5rem 0 4rem var(--gutter);
+    }
+
+    .hero__words::before {
+        inset: 0 -6rem 0 -14rem;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 82%, transparent) 40%, var(--bg-clear));
+    }
+
+    .hero__words > p {
+        margin-top: 1.5rem;
+    }
+
+    .hero__try {
+        margin-block: 1.7rem 1.8rem;
+    }
+}
+
+/* ── The parts below ───────────────────────────────────────────────────── */
+
+.landing__part {
+    position: relative;
+    padding: clamp(3.5rem, 8vw, 6.5rem) var(--gutter);
+    background: var(--bg);
+}
+
+/* The hero's sky fades into the page instead of being cut off by it */
+.hero + .landing__part::before {
+    content: "";
+    position: absolute;
+    inset: -7rem 0 100%;
+    background: linear-gradient(to top, var(--bg), var(--bg-clear));
+    pointer-events: none;
+}
+
+.landing__part + .landing__part {
+    padding-top: 0;
+}
+
+.landing__part h2 {
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 3rem);
+    letter-spacing: -0.018em;
+}
+
+.landing__intro {
+    max-width: 58rem;
+    margin-bottom: 2.4rem;
+}
+
+.landing__intro p,
+.missed > div > h2 + p {
+    max-width: 37rem;
+    margin-top: 0.9rem;
+    color: var(--ink-soft);
+    font-size: 1.15rem;
+}
+
+.missed {
+    display: grid;
+    gap: 2.4rem;
+}
+
+.missed__hint {
+    color: var(--ink-soft);
+}
+
+.missed__days {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 3.1rem));
+    gap: clamp(0.2rem, 1vw, 0.5rem);
+    margin: 0.8rem 0 1.4rem;
+}
+
+.missed__day {
+    aspect-ratio: 1;
+    min-height: 1.9rem;
+    border: 1.5px solid var(--field-line);
+    border-radius: 50%;
+    color: var(--ink-soft);
+    font-weight: 600;
+    line-height: 1;
+    transition: background-color 0.15s;
+}
+
+.missed__day:hover {
+    border-color: var(--accent);
+}
+
+.missed__day[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.missed__result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.3rem 2rem;
+}
+
+.missed__result strong {
+    font-size: 2.6rem;
+    font-weight: 560;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.missed__result .figure {
+    width: 8.5rem;
+}
+
+/* The longer the goal, the bigger the figure */
+.range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1.8rem clamp(1rem, 2.6vw, 2.5rem);
+}
+
+.range li {
+    display: grid;
+    width: calc(var(--size) * 1rem);
+    line-height: 1.35;
+}
+
+.range .figure {
+    width: 100%;
+    margin-bottom: 0.6rem;
+}
+
+.range strong {
+    font-weight: 580;
+}
+
+.range span {
+    color: var(--ink-soft);
+}
+
+.practical dl {
+    display: grid;
+    gap: 1.6rem 3rem;
+    padding-top: 2.2rem;
+    border-top: 1px solid var(--line);
+}
+
+.practical dt {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.practical dd {
+    max-width: 25rem;
+    margin: 0.2rem 0 0;
+    color: var(--ink-soft);
+}
+
+.finale {
+    position: relative;
+    display: grid;
+    align-content: end;
+    gap: 1.6rem;
+    min-height: 88vh;
+    min-height: 88svh;
+    padding: 0 var(--gutter) 4rem;
+}
+
+/* Fades out of the page above it, and settles under the words */
+.finale::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(to bottom, var(--bg), var(--bg-clear) 22%),
+        linear-gradient(to top, var(--bg), var(--bg-clear) 45%);
+}
+
+.finale h2 {
+    max-width: 12ch;
+    font-size: clamp(2.5rem, 1.4rem + 4.4vw, 5rem);
+    letter-spacing: -0.02em;
+}
+
+.landing__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 2rem;
+    padding: 1.6rem var(--gutter) 2rem;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+}
+
+@media (min-width: 60rem) {
+    .missed {
+        grid-template-columns: 1fr 1fr;
+        gap: 5rem;
+        align-items: start;
+    }
+
+    .practical dl {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (min-width: 75rem) {
+    /* Wide enough for one line, so share it out in proportion */
+    .range {
+        flex-wrap: nowrap;
+        gap: 1.1rem;
+    }
+
+    .range li {
+        flex: var(--size) 1 0;
+        width: auto;
+        min-width: 0;
+    }
+}
+
+@media (min-width: 82rem) {
+    .practical dl {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}

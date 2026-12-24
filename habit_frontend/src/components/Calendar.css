@@ -1,0 +1,75 @@
+.calendar {
+    max-width: 22.5rem;
+}
+
+.calendar header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.calendar header p {
+    margin-right: auto;
+    padding-top: 0.25rem;
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+}
+
+.calendar header .icon-button + .icon-button {
+    margin-left: -0.75rem;
+}
+
+.calendar__grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+}
+
+.calendar__weekday {
+    padding-bottom: 0.15rem;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    font-weight: 540;
+    text-align: center;
+}
+
+.calendar__day {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    font-variant-numeric: tabular-nums;
+    font-weight: 520;
+    line-height: 1;
+}
+
+.calendar__day--off {
+    color: var(--ink-soft);
+    font-weight: 400;
+}
+
+.calendar__day--today {
+    border-color: var(--accent);
+}
+
+.calendar__day:not(:disabled):hover {
+    background: var(--hover);
+    border-color: var(--field-line);
+}
+
+.calendar__day[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 620;
+}
+
+.calendar__day[aria-pressed="true"]:hover {
+    background: var(--accent-hover);
+}
+
+.calendar__day:disabled {
+    opacity: 0.35;
+    cursor: default;
+}

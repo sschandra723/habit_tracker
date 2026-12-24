@@ -1,0 +1,15 @@
+.server-notice p {
+    position: fixed;
+    top: 0.75rem;
+    left: 50%;
+    z-index: 35;
+    width: min(33rem, calc(100vw - 2rem));
+    padding: 0.7rem 1.2rem 0.65rem;
+    border: 1px solid var(--field-line);
+    border-radius: 14px;
+    background: var(--raised);
+    font-size: 0.98rem;
+    line-height: 1.4;
+    text-align: center;
+    transform: translateX(-50%);
+}

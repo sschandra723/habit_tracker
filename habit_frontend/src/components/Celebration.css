@@ -1,0 +1,84 @@
+.celebration {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100svh;
+}
+
+.celebration__sky {
+    grid-area: 1 / 1;
+    padding: var(--nav) 1.5rem 21rem;
+}
+
+.celebration__words {
+    position: relative;
+    display: grid;
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-items: start;
+    padding: 5rem var(--gutter) 7rem;
+    background: linear-gradient(to top, var(--bg) 62%, var(--bg-clear));
+    pointer-events: none;
+}
+
+.celebration__words > * {
+    max-width: 38rem;
+    pointer-events: auto;
+}
+
+.celebration h1 {
+    font-size: clamp(2.6rem, 1.7rem + 4vw, 5rem);
+    outline: none;
+    animation: words-in 0.7s 0.5s ease-out both;
+}
+
+.celebration__what {
+    margin-top: 0.8rem;
+    font-size: 1.2rem;
+    animation: words-in 0.7s 0.75s ease-out both;
+}
+
+.celebration__note {
+    margin-top: 0.5rem;
+    color: var(--ink-soft);
+    animation: words-in 0.7s 0.95s ease-out both;
+}
+
+.celebration__next {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 1.6rem;
+    animation: words-in 0.7s 1.15s ease-out both;
+}
+
+@keyframes words-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (min-width: 60rem) {
+    .celebration__sky {
+        padding: var(--nav) 3rem 3rem 32rem;
+    }
+
+    .celebration__words {
+        align-self: center;
+        padding: 5rem 0 5rem var(--gutter);
+        background: none;
+    }
+
+    /* Dims the stars just behind the words */
+    .celebration__words::before {
+        content: "";
+        position: absolute;
+        inset: -3rem auto -3rem -8rem;
+        z-index: -1;
+        width: 48rem;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 85%, transparent) 40%, var(--bg-clear));
+    }
+
+    .celebration__words > * {
+        max-width: 30rem;
+    }
+}

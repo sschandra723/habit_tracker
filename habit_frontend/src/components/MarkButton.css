@@ -1,0 +1,57 @@
+.mark {
+    --size: 1.75rem;
+
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+}
+
+.mark--large {
+    --size: 2.4rem;
+
+    width: 3.75rem;
+    height: 3.75rem;
+}
+
+.mark__star {
+    width: var(--size);
+    height: var(--size);
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    transition:
+        background-color 0.18s,
+        box-shadow 0.35s,
+        transform 0.18s;
+}
+
+.mark:hover .mark__star {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.mark:active .mark__star {
+    transform: scale(0.86);
+}
+
+.mark[aria-pressed="true"] .mark__star {
+    background: var(--accent);
+    box-shadow: 0 0 1.4rem 0.1rem color-mix(in srgb, var(--accent) 45%, transparent);
+    animation: fill 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+:root[data-theme="day"] .mark[aria-pressed="true"] .mark__star {
+    box-shadow: none;
+}
+
+.mark[aria-pressed="true"]:hover .mark__star {
+    background: var(--accent-hover);
+}
+
+@keyframes fill {
+    from {
+        transform: scale(0.6);
+    }
+}

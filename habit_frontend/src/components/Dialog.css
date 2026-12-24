@@ -1,0 +1,33 @@
+.dialog {
+    width: min(27rem, calc(100vw - 2rem));
+    margin: auto;
+    padding: 1.6rem 1.6rem 1.4rem;
+    border: 1px solid var(--field-line);
+    border-radius: 20px;
+    background: var(--raised);
+    color: var(--ink);
+}
+
+.dialog::backdrop {
+    background: var(--shade);
+}
+
+.dialog h2 {
+    font-size: 1.5rem;
+}
+
+.dialog__body {
+    margin: 0.7rem 0 1.4rem;
+    color: var(--ink-soft);
+}
+
+.dialog .field__error {
+    margin: -0.7rem 0 1.2rem;
+}
+
+.dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.6rem;
+}
