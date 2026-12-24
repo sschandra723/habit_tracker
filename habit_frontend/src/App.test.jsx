@@ -23,9 +23,13 @@ function pretendServer({ habits = [] } = {}) {
         if (path === "/api/users/me") return answer(200, { id: 1, name: "Asha", email: "asha@example.com" });
         if (path === "/api/habits" && method === "GET") return answer(200, server.habits);
 
-        const [, id, date] = path.match(/^\/api\/logs\/(\d+)\/days\/(.+)$/) ?? [];
+        const [, id, date] = path.match(/^\/api\/logs\/(\d+)\/days\/(.+)$/) ?? path.match(/^\/api\/habits\/(\d+)\/constellation$/) ?? [];
         const habit = server.habits.find((h) => h.id === Number(id));
         if (!habit || server.refusing) return answer(404, { message: "Habit not found" });
+        if (method === "PATCH") {
+            habit.goals = [...habit.goals, sent];
+            return answer(200, habit);
+        }
         habit.completedDates = habit.completedDates.filter((day) => day !== date);
         if (method === "PUT") habit.completedDates.push(date);
         return answer(204, sent);
@@ -141,6 +145,27 @@ describe("keeping days", () => {
         await press("The day after");
         await screen.findByText("Aries, 1 of 10 stars");
         await button("Read, not kept yet");
+    });
+});
+
+describe("someone who used the first version", () => {
+    it("keeps the constellation they chose there, with every day they've kept so far", async () => {
+        const server = pretendServer({ habits: [{ name: "Read", completedDates: ["2026-12-20", "2026-12-22"] }] });
+        localStorage.setItem("habit_goal_1", "Lyra"); // the first version only kept it in the browser
+        signedIn();
+        open("/dashboard");
+        await screen.findByText("Lyra, 2 of 14 stars");
+        expect(server.habits[0].goals).toEqual([{ constellation: "Lyra", startedOn: "2026-12-20" }]);
+        await waitFor(() => expect(localStorage.getItem("habit_goal_1")).toBeNull());
+    });
+
+    it("gets a constellation if they never chose one", async () => {
+        const server = pretendServer({ habits: [{ name: "Read", completedDates: ["2026-12-20"] }, { name: "Walk" }] });
+        signedIn();
+        open("/dashboard");
+        await screen.findByText("Crux, 1 of 5 stars");
+        await screen.findByText("Triangulum, 0 of 7 stars");
+        expect(server.habits.map((habit) => habit.goals.length)).toEqual([1, 1]);
     });
 });
 

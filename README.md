@@ -15,7 +15,7 @@ Pick a habit and a constellation. Each day you keep the habit, one of its real s
 - **Never loses a day.** The app opens and marks days without a connection, or while the server is asleep, and saves them as soon as it can.
 - **Insights.** A whole year at a glance, your hardest weekday, and how each habit is holding up.
 - **Yours to keep.** Save a finished constellation as a picture, add reminders to your own calendar, and download everything as a spreadsheet.
-- **For everyone.** Night and day themes, full keyboard and screen reader support, and it calms down if your device asks for less motion.
+- **For everyone.** Night and day themes, everything reachable from the keyboard, labels for screen readers, and it calms down if your device asks for less motion.
 
 | The whole sky, at dusk | A year of habits |
 | --- | --- |
