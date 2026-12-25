@@ -44,11 +44,18 @@
 
 .facts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 1rem 1.25rem;
     max-width: 34rem;
     padding: 1rem 0 0.9rem;
     border-block: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+@media (min-width: 30rem) {
+    .facts {
+        grid-template-columns: repeat(4, 1fr);
+    }
 }
 
 .facts dt {
