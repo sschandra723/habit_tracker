@@ -57,12 +57,17 @@ public class PushSender {
     public boolean isKnownService(String endpoint) {
         try {
             URI address = URI.create(endpoint);
-            String host = address.getHost();
-            boolean known = host != null && services.stream().anyMatch(service -> host.equals(service) || host.endsWith("." + service));
-            return known && ("https".equals(address.getScheme()) || "localhost".equals(host));
+            return address.getHost() != null && services.stream().anyMatch(service -> isAt(address, service));
         } catch (IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /** Always over HTTPS, except for a service listed with http:// in front, which the tests use for their own. */
+    private static boolean isAt(URI address, String service) {
+        URI known = URI.create(service.contains("://") ? service : "https://" + service);
+        String host = address.getHost();
+        return known.getScheme().equals(address.getScheme()) && (host.equals(known.getHost()) || host.endsWith("." + known.getHost()));
     }
 
     /** Can this server lock a message with these? */

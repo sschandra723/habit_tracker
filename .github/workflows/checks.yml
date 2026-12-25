@@ -52,6 +52,37 @@ jobs:
           TEST_POSTGRES_USER: postgres
           TEST_POSTGRES_PASSWORD: postgres
 
+  supabase:
+    name: Supabase wakes the server for reminders
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: habit_tracker
+    services:
+      supabase:
+        image: supabase/postgres:17.6.1.104
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --add-host host.docker.internal:host-gateway
+          --health-cmd "pg_isready --username postgres --host localhost"
+          --health-interval 2s
+          --health-retries 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Set a reminder and wait to be woken
+        run: ./mvnw -B -ntp test -Dtest=SupabaseTest
+        env:
+          TEST_SUPABASE_URL: jdbc:postgresql://localhost:5432/postgres
+          TEST_SUPABASE_PASSWORD: postgres
+
   together:
     name: Frontend and backend together
     runs-on: ubuntu-latest
@@ -63,8 +94,8 @@ jobs:
           cache: npm
           cache-dependency-path: habit_frontend/package-lock.json
 
-      - name: Start the database and the server, as the README says
-        run: docker compose up --build --detach
+      - name: Start the database and the server, as the README says, with stand-ins for what's on the internet
+        run: docker compose --file docker-compose.yml --file .github/stand-ins.yml up --build --detach
 
       - name: Build the app
         working-directory: habit_frontend
@@ -86,6 +117,8 @@ jobs:
       - name: Use it in Chrome, Firefox and on an iPhone
         working-directory: habit_frontend
         run: npm run test:browser
+        env:
+          STAND_INS: host.docker.internal
 
       - name: What the server said
         if: failure()
