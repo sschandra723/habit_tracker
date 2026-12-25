@@ -139,8 +139,8 @@ function HabitTable({ habits, today, range }) {
                 const span = dayByDay([habit], addDays(today, 1 - range.days), today);
                 return {
                     habit,
-                    streak: currentStreak(habit.completedDates, habit.schedule, today),
-                    best: bestStreak(habit.completedDates, habit.schedule, today),
+                    streak: currentStreak(habit, today),
+                    best: bestStreak(habit, today),
                     due: span.reduce((sum, day) => sum + day.due, 0),
                     kept: span.reduce((sum, day) => sum + day.kept, 0),
                     weeks: byWeek(dayByDay([habit], addDays(today, 1 - 12 * 7), today)),

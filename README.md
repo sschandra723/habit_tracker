@@ -11,10 +11,13 @@ Pick a habit and a constellation. Each day you keep the habit, one of its real s
 - **One star a day.** Eleven real constellations, from Crux (5 days) to Ophiuchus (150 days). Missing a day ends the streak, but nothing you've lit goes out.
 - **One sky behind everything.** It's drawn live from 5,000 real stars, follows the clock from dusk to dawn, and turns as you move through the app. You can drag it, zoom it and look up any star.
 - **Only the days you choose.** A Monday, Wednesday and Friday habit isn't broken by a Tuesday.
-- **Forgiving.** Forgot to mark it? Fill in the day. Pressed the wrong one? Take it back.
+- **Time off.** Pause one habit or all of them for exams, a trip or a cold, and every streak waits.
+- **Counting.** Eight glasses of water, or 50 push-ups ten at a time: the ring closes a little with each press, and the star lights when it's full.
+- **Reminders.** A notification at the time you pick, even when the app is closed, with a button that marks the day right there. Or put it in your own calendar.
+- **Forgiving.** Forgot to mark it? Fill in the day. Pressed the wrong one? Take it back. Forgot your password? Get a link by email.
 - **Never loses a day.** The app opens and marks days without a connection, or while the server is asleep, and saves them as soon as it can.
 - **Insights.** A whole year at a glance, your hardest weekday, and how each habit is holding up.
-- **Yours to keep.** Save a finished constellation as a picture, add reminders to your own calendar, and download everything as a spreadsheet.
+- **Yours to keep.** Save a finished constellation as a picture, and download everything as a spreadsheet.
 - **For everyone.** Night and day themes, everything reachable from the keyboard, labels for screen readers, and it calms down if your device asks for less motion.
 
 | The whole sky, at dusk | A year of habits |
@@ -41,6 +44,8 @@ A few decisions worth knowing about:
 - **Marks go through an outbox** (`src/lib/outbox.js`). They show at once, are kept on the device, and are retried until the server has them.
 - **Streak rules are written once and tested twice.** Java and JavaScript both have to pass the cases in [`streak-cases.json`](habit_tracker/src/test/resources/streak-cases.json).
 - **Every habit is looked up together with its owner** (`HabitRepository.requireOwned`), so someone else's habit looks the same as one that doesn't exist.
+- **Notifications without a service in between.** The server encrypts and signs each one itself (`util/WebPush.java`, following RFC 8291 and RFC 8292), so only the browser it's for can read it.
+- **The tables are shut to everyone else.** Supabase puts a web API in front of a database. This app doesn't use it, so row level security is on without any rules that let someone in (`service/TableGuard.java`).
 
 ## Run it yourself
 
@@ -70,13 +75,26 @@ To run the server without Docker, use Java 21, set the variables below and run `
 | Backend | `JWT_SECRET` | At least 32 characters, and kept secret |
 | Backend | `CORS_ORIGINS` | Other addresses the frontend is served from, separated by commas. The live one is always allowed. |
 | Backend | `PORT` | `8080` unless you set it |
+| Backend | `APP_URL` | Where the app is, for links in emails. The live one unless you set it. |
+| Backend | `MAIL_URL`, `MAIL_KEY` | See [Sending email](#sending-email). Without them there's no "Forgot your password?". |
 | Frontend | `REACT_APP_API_URL` | Where the backend is. `http://localhost:8080` unless you set it. |
+
+### Sending email
+
+"Forgot your password?" sends a link, and free Render servers can't send email themselves. A small script in a Google account can, up to 100 a day. The emails come from that account's address, so you may want to make one just for this.
+
+1. Open [script.google.com](https://script.google.com), start a new project, and replace what's there with [`docs/mail-script.js`](docs/mail-script.js).
+2. Under **Project Settings**, add a script property called `KEY`. Its value is a long password that you make up.
+3. Press **Deploy**, then **New deployment**, and choose **Web app**. Set **Execute as** to *Me* and **Who has access** to *Anyone*. Google asks you to allow it to send email as you, and warns that it hasn't checked the script, because you've only just made it.
+4. Give the server two settings: `MAIL_URL` is the address of the web app, and `MAIL_KEY` is the password from step 2.
+
+"Forgot your password?" shows up on the sign-in page once the server has restarted.
 
 ### Living on free hosting
 
 Everything here runs on free plans, which switch things off when they're not used:
 
-- **Render** puts the server to sleep after 15 minutes. The app opens without it, says that it's waking up, and holds on to whatever you do until it's ready.
+- **Render** puts the server to sleep after 15 minutes. The app opens without it, says that it's waking up, and holds on to whatever you do until it's ready. For reminders, the server asks the database to wake it a few minutes ahead (`service/AlarmClock.java`), which works on Supabase because it comes with `pg_cron` and `pg_net`.
 - **Supabase** pauses the database after about a week, and the server can't start without it. Vercel calls [`keep-awake.js`](habit_frontend/api/keep-awake.js) once a day so that it's never unused for that long. If it does get paused, resume it from the Supabase dashboard.
 
 ### Tests
@@ -87,7 +105,7 @@ cd habit_tracker && ./mvnw verify                 # the backend by itself
 cd habit_frontend && npm run build && npm run test:browser   # both, in real browsers, with docker compose up
 ```
 
-GitHub runs all three on every push. It also starts the new version on a database made by the first one, because that's what happens when it goes live.
+GitHub runs all three on every push. It also starts the new version on a database made by the first one, because that's what happens when it goes live, and has Supabase's own database wake the server for a reminder.
 
 ## API
 
@@ -98,15 +116,22 @@ Send the access token as `Authorization: Bearer …`. It lasts 15 minutes; the r
 | `POST /api/auth/signup` | Create an account and get tokens |
 | `POST /api/auth/login` | Get tokens |
 | `POST /api/auth/refresh` | Swap a refresh token for a new pair |
+| `GET /api/auth/options` | Whether this server can send a link to someone who forgot their password |
+| `POST /api/auth/forgot`, `/reset` | Send that link, and choose a new password with it |
 | `GET /api/users/me` | Who's signed in |
 | `PATCH /api/users/me` | Change your name |
-| `GET /api/habits` | Every habit, with its days and constellations |
+| `POST /api/users/me/password` | Change your password, and sign out everywhere else |
+| `GET /api/habits` | Every habit, with its days, pauses and constellations |
 | `POST /api/habits` | Create a habit |
-| `PUT /api/habits/{id}` | Change its name, note or weekdays |
+| `PUT /api/habits/{id}` | Change its name, note, weekdays or what it counts |
+| `POST /api/habits/pause`, `/start-again` | Pause some habits or all of them, and end the pause |
+| `PUT /api/habits/{id}/reminder` | Be reminded at a time of day. `DELETE` turns it off |
 | `PATCH /api/habits/{id}/constellation` | Work towards another constellation |
 | `DELETE /api/habits/{id}` | Delete it, and its days |
-| `PUT /api/logs/{id}/days/{date}` | Keep a day |
+| `PUT /api/logs/{id}/days/{date}` | Keep a day. With `?amount=3`, say how much was done |
 | `DELETE /api/logs/{id}/days/{date}` | Take a day back |
+| `POST /api/reminders/devices`, `/devices/forget`, `/test` | Show reminders on this device, stop, or send one now |
+| `POST /api/reminders/keep` | The button on a reminder, with the token that came with it |
 
 ## Where the stars come from
 

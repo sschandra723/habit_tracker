@@ -103,6 +103,16 @@ describe("answers that come too late", () => {
         expect(onSignedOut).not.toHaveBeenCalled();
     });
 
+    it("don't sign someone back in who signed out while their password was being changed", async () => {
+        signedInAs("asha");
+        serverSays(() => {
+            tokens.clear();
+            return reply(200, pair("new"));
+        });
+        await api.changePassword("a-good-password", "a-better-password");
+        expect(tokens.exist()).toBe(false);
+    });
+
     it("don't sign out the next person, or act in their name", async () => {
         signedInAs("asha");
         serverSays(() => {
@@ -114,6 +124,22 @@ describe("answers that come too late", () => {
         expect(calls).toHaveLength(1);
         expect(tokens.owner()).toBe("ben");
         expect(onSignedOut).not.toHaveBeenCalled();
+    });
+});
+
+describe("habits", () => {
+    beforeEach(() => tokens.save(pair("ok")));
+
+    it("from a server that knows nothing of pauses and counting are complete all the same", async () => {
+        serverSays(() => reply(200, [{ id: 1, name: "Read", completedDates: [] }]));
+        expect((await api.habits())[0]).toMatchObject({ target: null, unit: "", step: 1, amounts: {}, pauses: [], remindAt: null });
+    });
+
+    it("are kept with an amount only if there is one", async () => {
+        serverSays(() => reply(204));
+        await api.keep(1, "2026-12-25");
+        await api.keep(1, "2026-12-25", 3);
+        expect(calls.map((c) => c.path)).toEqual(["/api/logs/1/days/2026-12-25", "/api/logs/1/days/2026-12-25?amount=3"]);
     });
 });
 

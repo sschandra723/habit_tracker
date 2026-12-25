@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const ONLY_IN_CHROME = /@chrome/; // needs something Playwright can only do there
+const ONLY_IN_CHROME = /@chrome|@notifications/; // needs something Playwright can only do there
 
 // Runs the built app in real browsers against a real server on localhost:8080 (docker compose up)
 export default defineConfig({
@@ -9,7 +9,9 @@ export default defineConfig({
     workers: 1,
     reporter: "list",
     projects: [
-        { name: "chrome", use: devices["Desktop Chrome"] },
+        { name: "chrome", use: devices["Desktop Chrome"], grepInvert: /@notifications/ },
+        // The slimmed-down Chrome that Playwright normally uses doesn't have notifications
+        { name: "whole chrome", use: { ...devices["Desktop Chrome"], channel: "chromium" }, grep: /@notifications/ },
         { name: "firefox", use: devices["Desktop Firefox"], grepInvert: ONLY_IN_CHROME },
         { name: "iphone", use: devices["iPhone 15"], grepInvert: ONLY_IN_CHROME },
     ],

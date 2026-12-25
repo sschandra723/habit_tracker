@@ -8,7 +8,6 @@ import com.habittracker.habit_tracker.repository.HabitRepository;
 import com.habittracker.habit_tracker.util.Constellations;
 import com.habittracker.habit_tracker.util.Constellations.Constellation;
 import com.habittracker.habit_tracker.util.LocalDays;
-import com.habittracker.habit_tracker.util.Schedule;
 import com.habittracker.habit_tracker.util.StreakCalculator;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class HabitLogService {
@@ -30,15 +30,34 @@ public class HabitLogService {
         this.habits = habits;
     }
 
-    /** Record that a habit was kept on a day. Returns false if it already was. */
+    /**
+     * Record how a day went.
+     *
+     * @param amount how much was done, for habits that are counted. Null means all of it, 0 nothing.
+     * @return false if that's what was already recorded
+     */
     @Transactional
-    public boolean keep(Long habitId, String email, LocalDate date) {
+    public boolean keep(Long habitId, String email, LocalDate date, Integer amount) {
         Habit habit = habits.requireOwned(habitId, email);
         if (LocalDays.isInTheFuture(date)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That day hasn't happened yet");
         }
-        if (logs.existsByHabit_IdAndDate(habitId, date)) return false;
-        logs.save(new HabitLog(date, true, habit));
+        if (amount != null && amount <= 0) {
+            logs.deleteByHabit_IdAndDate(habitId, date);
+            return true;
+        }
+        int needed = habit.amountForADay();
+        boolean completed = amount == null || amount >= needed;
+        Integer done = habit.getDailyTarget() == null ? null : amount == null ? Integer.valueOf(needed) : amount;
+
+        List<HabitLog> saved = logs.findByHabit_IdAndDate(habitId, date);
+        if (saved.isEmpty()) saved = List.of(new HabitLog(date, false, habit));
+        else if (saved.stream().allMatch(log -> log.isCompleted() == completed && Objects.equals(log.getAmount(), done))) return false;
+        for (HabitLog log : saved) {
+            log.setCompleted(completed);
+            log.setAmount(done);
+        }
+        logs.saveAll(saved);
         return true;
     }
 
@@ -52,13 +71,13 @@ public class HabitLogService {
     @Transactional(readOnly = true)
     public int getStreak(Long habitId, String email, LocalDate today) {
         Habit habit = habits.requireOwned(habitId, email);
-        return StreakCalculator.current(keptDays(habitId), Schedule.parse(habit.getSchedule()), today);
+        return StreakCalculator.current(keptDays(habitId), habit::isDue, today);
     }
 
     @Transactional(readOnly = true)
     public int getBestStreak(Long habitId, String email, LocalDate today) {
         Habit habit = habits.requireOwned(habitId, email);
-        return StreakCalculator.best(keptDays(habitId), Schedule.parse(habit.getSchedule()), today);
+        return StreakCalculator.best(keptDays(habitId), habit::isDue, today);
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +99,7 @@ public class HabitLogService {
     public HabitAnalyticsDTO getAnalytics(Long habitId, String email, LocalDate today) {
         Habit habit = habits.requireOwned(habitId, email);
         List<LocalDate> kept = keptDays(habitId);
-        int streak = StreakCalculator.current(kept, Schedule.parse(habit.getSchedule()), today);
+        int streak = StreakCalculator.current(kept, habit::isDue, today);
 
         List<HabitAnalyticsDTO.DayData> week = new ArrayList<>();
         int keptThisWeek = 0;
@@ -95,7 +114,7 @@ public class HabitLogService {
         dto.setName(habit.getName());
         dto.setDescription(habit.getDescription());
         dto.setCurrentStreak(streak);
-        dto.setBestStreak(StreakCalculator.best(kept, Schedule.parse(habit.getSchedule()), today));
+        dto.setBestStreak(StreakCalculator.best(kept, habit::isDue, today));
         dto.setCompletedThisWeek(keptThisWeek);
         dto.setWeeklyPercentage(Math.round(keptThisWeek / 7.0f * 100));
         dto.setWeeklyData(week);
@@ -109,6 +128,6 @@ public class HabitLogService {
 
     /** Each day once. The first version of the app could save a day twice if its button was pressed twice quickly. */
     private List<LocalDate> keptDays(Long habitId) {
-        return logs.findByHabit_IdOrderByDateAsc(habitId).stream().map(HabitLog::getDate).distinct().toList();
+        return logs.findByHabit_IdOrderByDateAsc(habitId).stream().filter(HabitLog::isCompleted).map(HabitLog::getDate).distinct().toList();
     }
 }

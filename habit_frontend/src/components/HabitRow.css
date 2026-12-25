@@ -52,6 +52,12 @@
     line-height: 1.35;
 }
 
+/* A long line breaks between its two parts, not inside one */
+.habit__goal span {
+    display: inline-block;
+    margin-right: 0.28em;
+}
+
 .habit__past {
     display: grid;
     justify-items: end;
@@ -69,4 +75,10 @@
     color: var(--ink);
     font-size: 1.35rem;
     font-weight: 580;
+}
+
+/* Quieter, but not see-through: it still has to be readable */
+.habit--paused .habit__name,
+.habit--paused .habit__streak strong {
+    color: var(--ink-soft);
 }

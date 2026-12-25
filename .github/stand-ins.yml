@@ -1,0 +1,12 @@
+# Lets the browser tests play the notification service and the mail script (see habit_frontend/e2e/standins.js):
+# docker compose --file docker-compose.yml --file .github/stand-ins.yml up
+services:
+  server:
+    environment:
+      APP_URL: http://localhost:3000
+      RENDER_EXTERNAL_URL: http://localhost:8080
+      PUSH_SERVICES: http://host.docker.internal
+      MAIL_URL: http://host.docker.internal:9100/mail
+      MAIL_KEY: only-for-the-tests
+    extra_hosts:
+      - host.docker.internal:host-gateway # the computer the tests run on, as Docker calls it

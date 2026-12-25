@@ -1,4 +1,5 @@
 import { useId } from "react";
+import CountPicker from "./CountPicker";
 import SchedulePicker from "./SchedulePicker";
 
 /** The parts of a habit someone types. @param errors  messages by field name */
@@ -47,6 +48,7 @@ export default function HabitFields({ value, onChange, errors = {}, autoFocus = 
                 {errors.description && <p className="field__error">{errors.description}</p>}
             </div>
             <SchedulePicker value={value.schedule} onChange={(schedule) => onChange({ ...value, schedule })} />
+            <CountPicker value={value} onChange={onChange} error={errors.target} />
         </>
     );
 }

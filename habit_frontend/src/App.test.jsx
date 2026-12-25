@@ -7,8 +7,11 @@ import CrashGuard from "./components/CrashGuard";
 
 const TODAY = "2026-12-25";
 
-function pretendServer({ habits = [] } = {}) {
-    const server = { habits, failing: false, refusing: false, awake: Promise.resolve(), beforeAnswering: null };
+const tokenFor = (email) => `x.${btoa(JSON.stringify({ sub: email, iat: 0, exp: 900 }))}.x`;
+const pairFor = (email) => ({ accessToken: tokenFor(email), refreshToken: tokenFor(email) });
+
+function pretendServer({ habits = [], sendsMail = false } = {}) {
+    const server = { habits, failing: false, refusing: false, awake: Promise.resolve(), beforeAnswering: null, asked: [] };
     const answer = (status, body = null) => new Response(body && JSON.stringify(body), { status });
     const makeHabit = (details, id) => ({ id, name: "", description: "", schedule: null, createdOn: TODAY, goals: [], completedDates: [], ...details });
     server.habits = habits.map((habit, i) => makeHabit(habit, i + 1));
@@ -21,12 +24,24 @@ function pretendServer({ habits = [] } = {}) {
             return answer(200, { status: "healthy" });
         }
         if (server.failing) return answer(500);
-        if (path.startsWith("/api/auth/")) return answer(200, { accessToken: "access", refreshToken: "refresh" });
-        if (headers.Authorization !== "Bearer access") return answer(401, { message: "Sign in first" });
-        if (path === "/api/users/me") return answer(200, { id: 1, name: "Asha", email: "asha@example.com" });
+        server.asked.push({ path, ...sent });
+        if (path === "/api/auth/options") return answer(200, { passwordReset: sendsMail });
+        if (path === "/api/auth/forgot") return answer(202);
+        if (path === "/api/auth/reset") return sent.token === "secret" ? answer(200, pairFor("asha@example.com")) : answer(400, { message: "This link has been used" });
+        if (path.startsWith("/api/auth/")) return answer(200, pairFor(sent.email));
+        if (!headers.Authorization) return answer(401, { message: "Sign in first" });
+        const email = JSON.parse(atob(headers.Authorization.split(".")[1])).sub;
+        if (path === "/api/users/me") return answer(200, { id: 1, name: "Asha", email });
+        if (path === "/api/users/me/password") return sent.current === "a-good-password" ? answer(200, pairFor(email)) : answer(400, { message: "That isn't your current password." });
         if (path === "/api/habits" && method === "GET") {
             await server.beforeAnswering;
             return answer(200, server.habits);
+        }
+
+        if (path === "/api/habits/pause" || path === "/api/habits/start-again") {
+            const chosen = server.habits.filter((habit) => !sent.habits.length || sent.habits.includes(habit.id));
+            for (const habit of chosen) habit.pauses = sent.from ? [{ from: sent.from, until: sent.until }] : [];
+            return answer(200, chosen);
         }
 
         const [, id, date] = path.match(/^\/api\/logs\/(\d+)\/days\/(.+)$/) ?? path.match(/^\/api\/habits\/(\d+)\/constellation$/) ?? [];
@@ -36,8 +51,10 @@ function pretendServer({ habits = [] } = {}) {
             habit.goals = [...habit.goals, sent];
             return answer(200, habit);
         }
+        const amount = new URL(address).searchParams.get("amount");
         habit.completedDates = habit.completedDates.filter((day) => day !== date);
-        if (method === "PUT") habit.completedDates.push(date);
+        if (habit.target) habit.amounts = { ...habit.amounts, [date]: Number(amount) };
+        if (method === "PUT" && (!habit.target || Number(amount) >= habit.target)) habit.completedDates.push(date);
         return answer(204, sent);
     });
     return server;
@@ -47,9 +64,15 @@ const open = (path) => {
     window.history.replaceState(null, "", path);
     render(<App />);
 };
-const signedIn = () => {
-    localStorage.setItem("token", "access");
-    localStorage.setItem("refreshToken", "refresh");
+const signedIn = (email = "asha@example.com") => {
+    localStorage.setItem("token", tokenFor(email));
+    localStorage.setItem("refreshToken", tokenFor(email));
+};
+const signInAs = async (email) => {
+    await heading("Sign in");
+    type("Email", email);
+    type(/^Password/, "a-good-password");
+    await press("Sign in");
 };
 const heading = (name) => screen.findByRole("heading", { level: 1, name });
 const button = (name) => screen.findByRole("button", { name });
@@ -77,10 +100,7 @@ describe("getting in and out", () => {
     it("takes someone back to the page they asked for", async () => {
         pretendServer({ habits: [READ] });
         open("/habit/1");
-        await heading("Sign in");
-        type("Email", "asha@example.com");
-        type(/^Password/, "a-good-password");
-        await press("Sign in");
+        await signInAs("asha@example.com");
         await heading("Read");
         expect(window.location.pathname).toBe("/habit/1");
     });
@@ -125,6 +145,21 @@ describe("getting in and out", () => {
         await screen.findByText("Nothing in your sky yet");
     });
 
+    it.each([
+        ["keeps an unsaved day for the person it belongs to", "asha@example.com", [TODAY]],
+        ["never saves someone else's unsaved day", "ben@example.com", []],
+    ])("%s", async (_, email, saved) => {
+        const server = pretendServer({ habits: [READ] });
+        // What's left when a session ends by itself
+        localStorage.setItem("user", JSON.stringify({ name: "Asha", email: "asha@example.com" }));
+        localStorage.setItem("unsavedDays", JSON.stringify([{ habitId: 1, date: TODAY, kept: true }]));
+        open("/dashboard");
+        await signInAs(email);
+        await button(saved.length ? "Read, kept" : "Read, not kept yet");
+        await waitFor(() => expect(server.habits[0].completedDates).toEqual(saved));
+        await waitFor(() => expect(localStorage.getItem("unsavedDays")).toBeNull());
+    });
+
     it("runs a demo without a server, and lets people out of it", async () => {
         vi.stubGlobal("fetch", () => Promise.reject(new TypeError("no server")));
         open("/demo");
@@ -132,6 +167,65 @@ describe("getting in and out", () => {
         await button("Read 20 pages, kept");
         await press("Leave the demo");
         await heading("Every day you keep lights a star");
+    });
+});
+
+describe("passwords", () => {
+    it("can be forgotten: a link is sent to the address they typed", async () => {
+        const server = pretendServer({ sendsMail: true });
+        open("/auth");
+        await heading("Sign in");
+        type("Email", "asha@example.com");
+        fireEvent.click(await screen.findByRole("link", { name: "Forgot your password?" }));
+        await heading("Forgot your password?");
+        await press("Send the link");
+        await heading("Look in your email");
+        expect(server.asked.at(-1)).toEqual({ path: "/api/auth/forgot", email: "asha@example.com" });
+    });
+
+    it("don't come with a promise the server can't keep", async () => {
+        const server = pretendServer();
+        open("/auth");
+        await waitFor(() => expect(server.asked.map(({ path }) => path)).toContain("/api/auth/options"));
+        await heading("Sign in");
+        expect(screen.queryByRole("link", { name: "Forgot your password?" })).toBeNull();
+    });
+
+    it("can be chosen again with the link, which also signs them in", async () => {
+        const server = pretendServer({ habits: [READ], sendsMail: true });
+        open("/reset#secret");
+        await heading("Choose a new password");
+        await press("Save and sign in");
+        await screen.findByText("Choose a password");
+        type(/^New password/, "a-better-password");
+        await press("Save and sign in");
+        await button("Read, not kept yet");
+        expect(server.asked).toContainEqual({ path: "/api/auth/reset", token: "secret", password: "a-better-password" });
+        expect(window.location.hash).toBe("");
+    });
+
+    it("explain a link that's too old", async () => {
+        pretendServer({ sendsMail: true });
+        open("/reset#old");
+        type(/^New password/, "a-better-password");
+        await press("Save and sign in");
+        await screen.findByText("This link has been used");
+        screen.getByRole("link", { name: "Ask for a new one" });
+    });
+
+    it("can be changed by someone who knows the current one", async () => {
+        pretendServer({ habits: [READ] });
+        signedIn();
+        open("/account");
+        await press("Change password");
+        type("Current password", "a-wrong-password");
+        type(/^New password/, "a-better-password");
+        await press("Save password");
+        await screen.findByText("That isn't your current password.");
+        type("Current password", "a-good-password");
+        await press("Save password");
+        await screen.findByText(/Your password was changed/);
+        await button("Change password");
     });
 });
 
@@ -182,6 +276,91 @@ describe("keeping days", () => {
         await press("The day after");
         await screen.findByText("Aries, 1 of 10 stars");
         await button("Read, not kept yet");
+    });
+});
+
+describe("habits that are counted", () => {
+    const WATER = { ...READ, name: "Water", target: 3, unit: "glasses" };
+
+    it("fill up press by press, and light the star at the end", async () => {
+        const server = pretendServer({ habits: [WATER] });
+        signedIn();
+        open("/dashboard");
+        await press("Water, not kept yet, 0 of 3 glasses");
+        await press("Water, not kept yet, 1 of 3 glasses");
+        await screen.findByText("Aries, 0 of 10 stars");
+        await press("Water, not kept yet, 2 of 3 glasses");
+        await button("Water, kept, 3 of 3 glasses");
+        await screen.findByText("Aries, 1 of 10 stars");
+        await waitFor(() => expect(server.habits[0]).toMatchObject({ completedDates: [TODAY], amounts: { [TODAY]: 3 } }));
+        await press("Water, kept, 3 of 3 glasses"); // one too many
+        await waitFor(() => expect(server.habits[0]).toMatchObject({ completedDates: [], amounts: { [TODAY]: 2 } }));
+    });
+
+    it("can be set to an exact number", async () => {
+        const server = pretendServer({ habits: [WATER] });
+        signedIn();
+        open("/habit/1");
+        await heading("Water");
+        type("Done today", "12");
+        fireEvent.blur(screen.getByLabelText("Done today"));
+        await screen.findByText("12 of 3 glasses");
+        await waitFor(() => expect(server.habits[0]).toMatchObject({ completedDates: [TODAY], amounts: { [TODAY]: 12 } }));
+    });
+
+    it("go back to what the server knows if it refuses", async () => {
+        const server = pretendServer({ habits: [{ ...WATER, amounts: { [TODAY]: 1 } }] });
+        signedIn();
+        open("/dashboard");
+        await button("Water, not kept yet, 1 of 3 glasses");
+        server.refusing = true;
+        await press("Water, not kept yet, 1 of 3 glasses");
+        await screen.findByText(/Water couldn't be/);
+        await button("Water, not kept yet, 1 of 3 glasses");
+    });
+});
+
+describe("time off", () => {
+    it("lets a habit rest and come back, with its streak waiting", async () => {
+        const kept = ["2026-12-22", "2026-12-23", "2026-12-24"];
+        const server = pretendServer({ habits: [{ ...READ, completedDates: kept }, { ...READ, name: "Walk" }] });
+        signedIn();
+        open("/habit/1");
+        await heading("Read");
+        await press("Pause");
+        const dialog = within(await screen.findByRole("dialog"));
+        fireEvent.click(dialog.getByLabelText("I don't know yet when it ends"));
+        fireEvent.click(dialog.getByRole("button", { name: "Pause" }));
+        await screen.findByText(/^Paused until you start again/);
+        expect(server.habits.map((habit) => habit.pauses)).toEqual([[{ from: TODAY, until: null }], undefined]);
+
+        await press("Change the pause");
+        fireEvent.change(await screen.findByLabelText("First day"), { target: { value: "2026-12-26" } });
+        fireEvent.click(screen.getByLabelText("I don't know yet when it ends"));
+        fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "2026-12-20" } });
+        await press("Save");
+        await screen.findByText("The last day can't be before the first");
+        await press("Cancel");
+
+        fireEvent.click(screen.getAllByRole("link", { name: "Today" })[0]);
+        await screen.findByRole("heading", { name: "Paused" });
+        await screen.findByText(/1 to keep today/);
+        await press("Start again");
+        await screen.findByText("Read is back.");
+        await screen.findByText(/2 to keep today/);
+        await screen.findByText("One streak ends at midnight.");
+    });
+
+    it("can be for everything at once", async () => {
+        pretendServer({ habits: [READ, { ...READ, name: "Walk" }] });
+        signedIn();
+        open("/account");
+        await press("Pause all habits");
+        fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Pause" }));
+        await screen.findByText(/^Everything is paused until/);
+        await screen.findByText(/Your stars and streaks are waiting/);
+        await press("Start them all again");
+        await screen.findByText("They're all back.");
     });
 });
 

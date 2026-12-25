@@ -4,7 +4,7 @@
 import { local } from "./storage";
 import { tokens } from "./tokens";
 
-const KEYS = ["user", "habits", "unsavedDays"];
+const KEYS = ["user", "habits", "unsavedDays", "notificationAddress"];
 
 export const accountStorage = {
     getJSON: (key) => local.getJSON(key),

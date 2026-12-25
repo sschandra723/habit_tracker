@@ -1,13 +1,17 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { complete } from "../lib/api";
 import { nextGoalStart, skyOf, suggestConstellation } from "../lib/goals";
 import { createOutbox, withDay } from "../lib/outbox";
 import { accountStorage } from "../lib/accountStorage";
+import { onMessage } from "../lib/push";
 import { local } from "../lib/storage";
 import { useAuth } from "./auth";
 import { useToast } from "./toasts";
 import { useToday } from "./today";
 
 const CACHE = "habits";
+const FRESH_MS = 60_000; // coming back to the app sooner than this doesn't ask the server again
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const HabitsContext = createContext(null);
 
 /**
@@ -22,7 +26,7 @@ export function HabitsProvider({ children }) {
     const toast = useToast();
     const today = useToday();
 
-    const [cached] = useState(() => (mode === "account" ? accountStorage.getJSON(CACHE) : null));
+    const [cached] = useState(() => (mode === "account" ? (accountStorage.getJSON(CACHE)?.map(complete) ?? null) : null));
     const [habits, setHabits] = useState(cached ?? []);
     const [status, setStatus] = useState(cached ? "ready" : "loading"); // loading, ready or failed
     const [problem, setProblem] = useState(null);
@@ -36,6 +40,8 @@ export function HabitsProvider({ children }) {
 
     const patch = useCallback((id, change) => setHabits((all) => all.map((habit) => (habit.id === id ? change(habit) : habit))), []);
 
+    const reload = useRef(() => {});
+
     // ── Days ─────────────────────────────────────────────────────────────
 
     const outbox = useMemo(
@@ -44,12 +50,13 @@ export function HabitsProvider({ children }) {
             createOutbox({
                 storeAs: mode === "account" ? "unsavedDays" : null,
                 storage: accountStorage,
-                send: ({ habitId, date, kept }) => (kept ? api.keep(habitId, date) : api.undo(habitId, date)),
+                send: ({ habitId, date, kept, amount }) => (kept || amount ? api.keep(habitId, date, amount) : api.undo(habitId, date)),
                 onChange: (count, stuck) => setUnsaved({ count, stuck }),
-                onRefused({ habitId, date, kept }, error) {
+                onRefused({ habitId, date, kept, amount }, error) {
                     const habit = latest.current.find((h) => h.id === habitId);
                     if (!habit) return;
-                    patch(habitId, (h) => withDay(h, date, !kept));
+                    if (amount === undefined) patch(habitId, (h) => withDay(h, date, !kept));
+                    else reload.current(); // only the server knows how much it was before
                     toast({ tone: "error", message: `${habit.name} couldn't be ${kept ? "marked" : "unmarked"}. ${error.message}` });
                 },
             }),
@@ -83,10 +90,14 @@ export function HabitsProvider({ children }) {
         return { fresh, askedAt };
     }, [api]);
 
+    const shownFrom = useRef(0); // when the list on screen was asked for
+
     const load = useCallback(
         () =>
             ask().then(
                 ({ fresh, askedAt }) => {
+                    if (askedAt < shownFrom.current) return; // it was overtaken by a newer one
+                    shownFrom.current = askedAt;
                     setHabits(outbox.applyTo(fresh, askedAt));
                     setProblem(null);
                     setStatus("ready");
@@ -101,7 +112,22 @@ export function HabitsProvider({ children }) {
     );
 
     useEffect(() => {
+        reload.current = load;
+        let askedAt = Date.now();
         load();
+
+        // Days may have been kept on another device, or with the button on a reminder
+        const again = () => {
+            askedAt = Date.now();
+            load();
+        };
+        const comeBack = () => document.visibilityState === "visible" && Date.now() - askedAt > FRESH_MS && again();
+        document.addEventListener("visibilitychange", comeBack);
+        const stopListening = onMessage("kept", again);
+        return () => {
+            document.removeEventListener("visibilitychange", comeBack);
+            stopListening();
+        };
     }, [load]);
 
     const retry = useCallback(() => {
@@ -130,14 +156,34 @@ export function HabitsProvider({ children }) {
         }
     }, [api, habits, mode, patch, status, today]);
 
+    // Half past eight means half past eight wherever they are, so reminders move along to a new time zone
+    const zone = useRef(null);
+    useEffect(() => {
+        if (status !== "ready" || mode !== "account" || zone.current === timeZone()) return;
+        zone.current = timeZone();
+        for (const { id, remindAt, remindZone } of habits) {
+            if (remindZone && remindZone !== zone.current) api.remind(id, remindAt, zone.current).catch(() => {});
+        }
+    }, [api, habits, mode, status]);
+
     // ── Everything else waits for the server, because it can say no ──────
+
+    /** Put changed habits in the place of the ones on screen, days marked meanwhile included. */
+    const replace = useCallback(
+        (changed, askedAt) => {
+            edits.current++;
+            const now = new Map(outbox.applyTo(changed, askedAt).map((habit) => [habit.id, habit]));
+            setHabits((all) => all.map((habit) => now.get(habit.id) ?? habit));
+        },
+        [outbox],
+    );
 
     const actions = useMemo(
         () => ({
-            /** Mark or unmark a day. Shown immediately, saved in the background. */
-            setDay(id, date, kept) {
-                patch(id, (habit) => withDay(habit, date, kept));
-                outbox.add(id, date, kept);
+            /** Mark or unmark a day, or say how much was done. Shown immediately, saved in the background. */
+            setDay(id, date, kept, amount) {
+                patch(id, (habit) => withDay(habit, date, kept, amount));
+                outbox.add(id, date, kept, amount);
             },
             async create(details) {
                 const habit = await api.createHabit(details);
@@ -148,7 +194,25 @@ export function HabitsProvider({ children }) {
             async update(id, details) {
                 const saved = await api.updateHabit(id, details);
                 edits.current++;
-                patch(id, (habit) => ({ ...habit, name: saved.name, description: saved.description, schedule: saved.schedule }));
+                const { name, description, schedule, target, unit, step } = saved;
+                patch(id, (habit) => ({ ...habit, name, description, schedule, target, unit, step }));
+            },
+            /** @param ids none for all of them  @param until null for as long as it takes */
+            async pause(ids, from, until) {
+                const askedAt = Date.now();
+                replace(await api.pause(ids, from, until), askedAt);
+            },
+            async startAgain(ids) {
+                const askedAt = Date.now();
+                replace(await api.startAgain(ids, today), askedAt);
+            },
+            /** @param at "20:30", or null for no reminder */
+            async remind(id, at) {
+                const zone = at && timeZone();
+                if (at) await api.remind(id, at, zone);
+                else await api.stopReminding(id);
+                edits.current++;
+                patch(id, (habit) => ({ ...habit, remindAt: at, remindZone: zone }));
             },
             async chooseConstellation(id, name) {
                 const habit = latest.current.find((h) => h.id === id);
@@ -165,7 +229,7 @@ export function HabitsProvider({ children }) {
             retry,
             saveNow: outbox.flush,
         }),
-        [api, retry, outbox, patch, today],
+        [api, retry, outbox, patch, replace, today],
     );
 
     const value = useMemo(

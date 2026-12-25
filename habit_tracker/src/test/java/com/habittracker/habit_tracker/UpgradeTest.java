@@ -3,10 +3,14 @@ package com.habittracker.habit_tracker;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -27,6 +31,15 @@ class UpgradeTest extends ApiCalls {
         properties.add("spring.datasource.url", () -> System.getenv("TEST_POSTGRES_URL"));
         properties.add("spring.datasource.username", () -> System.getenv("TEST_POSTGRES_USER"));
         properties.add("spring.datasource.password", () -> System.getenv("TEST_POSTGRES_PASSWORD"));
+    }
+
+    @Autowired private JdbcTemplate database;
+
+    /** Supabase shows every table to the web unless this is on. A new table has to be added to TableGuard. */
+    @Test
+    void everyTableIsShutToEveryoneButThisServer() {
+        assertEquals(List.of(), database.queryForList("select tablename from pg_tables where schemaname = 'public' and not rowsecurity", String.class));
+        assertEquals(1, database.queryForObject("select count(*) from users", Integer.class), "this server still gets in");
     }
 
     @Test
@@ -57,7 +70,28 @@ class UpgradeTest extends ApiCalls {
         assertEquals("[1,3,5]", read.get("schedule").toString());
         assertEquals(2, read.get("goals").size());
 
-        // Deleting, with the days and constellations that hang off it
+        // Pausing, counting and reminders, on a habit from back then
+        String id = read.get("id").asText();
+        assertEquals(200, send(HttpMethod.POST, "/api/habits/pause", token, "{\"habits\":[],\"from\":\"2026-04-06\",\"until\":null}").status());
+        assertEquals("[{\"from\":\"2026-04-06\",\"until\":null}]", habit(token, "Read").get("pauses").toString());
+        assertEquals(200, send(HttpMethod.POST, "/api/habits/start-again", token, "{\"habits\":[" + id + "],\"today\":\"2026-04-10\"}").status());
+        assertEquals("[{\"from\":\"2026-04-06\",\"until\":\"2026-04-09\"}]", habit(token, "Read").get("pauses").toString());
+        assertEquals(200, send(HttpMethod.PUT, "/api/habits/" + id, token, "{\"name\":\"Read\",\"target\":20,\"unit\":\"pages\"}").status());
+        assertEquals(204, send(HttpMethod.PUT, days + "2026-04-10?amount=5", token, null).status());
+        assertEquals("{\"2026-04-10\":5}", habit(token, "Read").get("amounts").toString());
+        assertEquals("[\"2026-04-02\",\"2026-04-03\",\"2026-04-04\"]", habit(token, "Read").get("completedDates").toString());
+        assertEquals(204, send(HttpMethod.PUT, "/api/habits/" + id + "/reminder", token, "{\"at\":\"20:30\",\"zone\":\"Asia/Kolkata\"}").status());
+        assertEquals("20:30", habit(token, "Read").get("remindAt").asText());
+        assertEquals(200, send(HttpMethod.GET, "/api/reminders/options", null, null).status());
+
+        // A new password
+        String changed = "a-better-password";
+        assertEquals(200, send(HttpMethod.POST, "/api/users/me/password", token,
+                "{\"current\":\"" + PASSWORD + "\",\"password\":\"" + changed + "\"}").status());
+        assertEquals(401, logIn("asha@example.com", PASSWORD).status());
+        assertEquals(200, logIn("asha@example.com", changed).status());
+
+        // Deleting, with the days, constellations and pauses that hang off it
         assertEquals(204, send(HttpMethod.DELETE, "/api/habits/" + read.get("id"), token, null).status());
         assertEquals(1, send(HttpMethod.GET, "/api/habits", token, null).body().size());
     }

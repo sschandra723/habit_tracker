@@ -23,3 +23,11 @@ afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
 });
+
+// jsdom knows what a <dialog> is, but not how to open one
+HTMLDialogElement.prototype.showModal ??= function () {
+    this.open = true;
+};
+HTMLDialogElement.prototype.close ??= function () {
+    this.open = false;
+};

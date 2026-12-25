@@ -1,6 +1,7 @@
 // The sums behind the Insights page.
 
 import { addDays, weekday } from "./dates";
+import { isDue } from "./days";
 
 /** The first day a habit could have been kept. Older habits have no creation date, only days. */
 export const startOf = (habit, today) => [habit.createdOn, habit.completedDates[0]].filter(Boolean).sort()[0] ?? today;
@@ -12,16 +13,16 @@ export const startOf = (habit, today) => [habit.createdOn, habit.completedDates[
  * A day kept without being due counts as both, so extra effort never lowers the share.
  */
 export function dayByDay(habits, from, today) {
-    const known = habits.map((habit) => ({ schedule: habit.schedule, start: startOf(habit, today), kept: new Set(habit.completedDates) }));
+    const known = habits.map((habit) => ({ habit, start: startOf(habit, today), kept: new Set(habit.completedDates) }));
     const days = [];
     for (let date = from; date <= today; date = addDays(date, 1)) {
         let due = 0;
         let kept = 0;
-        for (const habit of known) {
-            if (habit.kept.has(date)) {
+        for (const { habit, start, kept: days } of known) {
+            if (days.has(date)) {
                 due++;
                 kept++;
-            } else if (date !== today && date >= habit.start && habit.schedule.includes(weekday(date))) {
+            } else if (date !== today && date >= start && isDue(habit, date)) {
                 due++;
             }
         }

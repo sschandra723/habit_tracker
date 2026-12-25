@@ -47,6 +47,9 @@ async function explainingWaits(work) {
     }
 }
 
+/** What a habit from before pauses and counting doesn't have. */
+export const complete = (habit) => ({ target: null, unit: "", step: 1, amounts: {}, pauses: [], remindAt: null, remindZone: null, ...habit });
+
 /** The server's shape of a habit, with nothing left undefined. */
 export function toHabit(raw) {
     if (!raw.completedDates) {
@@ -61,6 +64,13 @@ export function toHabit(raw) {
         createdOn: raw.createdOn ?? null,
         goals: raw.goals ?? [],
         completedDates: raw.completedDates,
+        target: raw.target ?? null,
+        unit: raw.unit ?? "",
+        step: raw.step ?? 1,
+        amounts: raw.amounts ?? {},
+        pauses: raw.pauses ?? [],
+        remindAt: raw.remindAt ?? null,
+        remindZone: raw.remindZone ?? null,
     };
 }
 
@@ -205,6 +215,16 @@ export function createApi({ baseUrl, onSignedOut }) {
         signUp: (details) => send("/api/auth/signup", { method: "POST", body: details }).then(tokens.save),
         signIn: (details) => send("/api/auth/login", { method: "POST", body: details }).then(tokens.save),
 
+        /** What the server is set up for. */
+        options: () => send("/api/auth/options"),
+        forgotPassword: (email) => send("/api/auth/forgot", { method: "POST", body: { email } }),
+        resetPassword: (token, password) => send("/api/auth/reset", { method: "POST", body: { token, password } }).then(tokens.save),
+        async changePassword(current, password) {
+            const owner = tokens.owner();
+            const pair = await authed("/api/users/me/password", { method: "POST", body: { current, password } });
+            if (tokens.owner() === owner) tokens.save(pair); // unless they've signed out meanwhile
+        },
+
         me: () => authed("/api/users/me"),
         rename: (name) => authed("/api/users/me", { method: "PATCH", body: { name } }),
 
@@ -219,7 +239,18 @@ export function createApi({ baseUrl, onSignedOut }) {
         setGoal: (id, constellation, startedOn) =>
             authed(`/api/habits/${id}/constellation`, { method: "PATCH", body: { constellation, startedOn } }).then(toHabit),
 
-        keep: (id, date) => authed(`/api/logs/${id}/days/${date}`, { method: "PUT" }),
+        /** @param ids which habits, none for all of them  @param until null if nobody knows yet */
+        pause: async (ids, from, until) => (await authed("/api/habits/pause", { method: "POST", body: { habits: ids, from, until } })).map(toHabit),
+        startAgain: async (ids, today) => (await authed("/api/habits/start-again", { method: "POST", body: { habits: ids, today } })).map(toHabit),
+
+        remind: (id, at, zone) => authed(`/api/habits/${id}/reminder`, { method: "PUT", body: { at, zone } }),
+        stopReminding: (id) => authed(`/api/habits/${id}/reminder`, { method: "DELETE" }),
+        reminderOptions: () => send("/api/reminders/options"),
+        addDevice: (device) => authed("/api/reminders/devices", { method: "POST", body: device }),
+        forgetDevice: (endpoint) => authed("/api/reminders/devices/forget", { method: "POST", body: { endpoint } }),
+        testDevice: (endpoint) => authed("/api/reminders/test", { method: "POST", body: { endpoint } }),
+
+        keep: (id, date, amount) => authed(`/api/logs/${id}/days/${date}${amount === undefined ? "" : `?amount=${amount}`}`, { method: "PUT" }),
         undo: (id, date) => authed(`/api/logs/${id}/days/${date}`, { method: "DELETE" }),
     };
 }

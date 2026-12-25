@@ -17,4 +17,5 @@ export default [
     },
     { files: ["*.config.js", "api/**"], languageOptions: { globals: globals.node } },
     { files: ["src/service-worker.js"], languageOptions: { globals: globals.serviceworker } },
+    { files: ["e2e/**"], languageOptions: { globals: { ...globals.node, ...globals.serviceworker } } }, // parts of a test run in the browser
 ];

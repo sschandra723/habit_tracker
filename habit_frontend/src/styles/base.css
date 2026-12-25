@@ -307,6 +307,12 @@ legend {
     font-weight: 560;
 }
 
+.field__beside {
+    float: right;
+    color: var(--ink-soft);
+    font-weight: 400;
+}
+
 .field__hint {
     color: var(--ink-soft);
     font-size: 0.95rem;
@@ -392,6 +398,24 @@ input[type="checkbox"]:checked::before {
     height: 100%;
     background: var(--on-accent);
     clip-path: polygon(17% 52%, 28% 41%, 43% 55%, 73% 20%, 84% 30%, 44% 77%);
+}
+
+/* A box or a circle with its words beside it */
+.choice {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: fit-content;
+    cursor: pointer;
+}
+
+.choice--soft {
+    color: var(--ink-soft);
+    font-size: 1rem;
+}
+
+.choice input {
+    margin-bottom: 0.15rem;
 }
 
 /* ── Page with the sky beside it ───────────────────────────────────────── */

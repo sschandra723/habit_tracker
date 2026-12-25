@@ -1,3 +1,5 @@
+import { amountOn, isKept } from "./days";
+
 /** Save something as a file on the person's device. */
 export function download(filename, content, type) {
     const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }));
@@ -19,9 +21,14 @@ const cell = (value) => {
     return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 
-/** One row per day kept, newest first. */
+/** One row per day kept, newest first. With habits that are counted, also the days on the way, and how much was done. */
 export function daysAsCSV(habits) {
-    const rows = habits.flatMap((habit) => habit.completedDates.map((date) => [date, habit.name]));
+    const counted = habits.some((habit) => habit.target);
+    const rows = habits.flatMap((habit) =>
+        [...new Set([...habit.completedDates, ...(habit.target ? Object.keys(habit.amounts) : [])])].map((date) =>
+            counted ? [date, habit.name, isKept(habit, date) ? "Yes" : "No", habit.target ? amountOn(habit, date) : "", habit.unit ?? ""] : [date, habit.name],
+        ),
+    );
     rows.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[1].localeCompare(b[1])));
-    return [["Date", "Habit"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
+    return [counted ? ["Date", "Habit", "Kept", "Amount", "Unit"] : ["Date", "Habit"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n") + "\r\n";
 }

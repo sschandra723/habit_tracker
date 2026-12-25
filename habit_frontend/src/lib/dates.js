@@ -50,6 +50,9 @@ export const longDate = (iso) => formatDate(iso, { weekday: "long", day: "numeri
 export const shortDate = (iso, today = todayISO()) =>
     formatDate(iso, { day: "numeric", month: "long", year: iso.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric" });
 
+/** "20:30" the way this reader writes times. */
+export const formatTime = (time) => new Intl.DateTimeFormat(locale(), { timeZone: "UTC", hour: "numeric", minute: "2-digit" }).format(new Date(`2000-01-01T${time}Z`));
+
 /** "Every day", "Weekdays", "Weekends" or "Mon, Wed, Fri". */
 export function describeSchedule(schedule) {
     const key = schedule.join("");

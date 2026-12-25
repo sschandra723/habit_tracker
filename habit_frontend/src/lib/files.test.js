@@ -41,6 +41,14 @@ describe("exports", () => {
         expect(csv).toBe('Date,Habit\r\n2026-12-25,\'=SUM(A1)\r\n2026-12-25,"Read, ""slowly"""\r\n2026-12-24,"Read, ""slowly"""\r\n');
     });
 
+    it("add how much was done once there's a habit that's counted", () => {
+        const csv = daysAsCSV([
+            { name: "Water", target: 8, unit: "glasses", completedDates: ["2026-12-24"], amounts: { "2026-12-24": 9, "2026-12-25": 3 } },
+            { name: "Read", target: null, completedDates: ["2026-12-25"], amounts: {} },
+        ]);
+        expect(csv).toBe("Date,Habit,Kept,Amount,Unit\r\n2026-12-25,Read,Yes,,\r\n2026-12-25,Water,No,3,glasses\r\n2026-12-24,Water,Yes,9,glasses\r\n");
+    });
+
     it("name files after habits in any alphabet", () => {
         expect(fileName("Read 20 pages!")).toBe("read-20-pages");
         expect(fileName("पढ़ना")).toMatch(/\p{L}/u);
@@ -57,7 +65,7 @@ describe("the demo", () => {
             const habits = await createDemoApi().habits();
             const today = todayISO();
             expect(habits.every((habit) => !habit.completedDates.includes(today))).toBe(true);
-            expect(currentStreak(habits[0].completedDates, habits[0].schedule, today)).toBeGreaterThanOrEqual(16);
+            expect(currentStreak(habits[0], today)).toBeGreaterThanOrEqual(16);
             expect(habits.flatMap(goalHistory).filter((goal) => goal.formedOn).length).toBeGreaterThanOrEqual(4);
             // One tap away from finishing a constellation, whichever day someone visits
             expect(currentGoal(habits[2])).toMatchObject({ name: "Crux", lit: 4 });
@@ -76,8 +84,31 @@ describe("the demo", () => {
         expect(again).toMatchObject({ name: "Long walk", completedDates: ["2026-12-05"] });
         expect(again.goals.map((goal) => goal.constellation)).toEqual(["Lyra", "Orion"]);
         await api.deleteHabit(made.id);
-        expect(await api.habits()).toHaveLength(5);
+        expect(await api.habits()).toHaveLength(6);
         demo.end();
         expect(demo.isActive()).toBe(false);
+    });
+
+    it("counts and pauses the way the server does", async () => {
+        demo.start();
+        const api = createDemoApi();
+        const { id } = await api.createHabit({ name: "Water", description: "", schedule: [1, 2, 3, 4, 5, 6, 7], target: 8, unit: "glasses", constellation: "Lyra", startsOn: "2026-12-01" });
+        const now = async () => (await api.habits()).find((habit) => habit.id === id);
+        await api.keep(id, "2026-12-02", 3);
+        expect(await now()).toMatchObject({ completedDates: [], amounts: { "2026-12-02": 3 } });
+        await api.keep(id, "2026-12-02", 8);
+        expect(await now()).toMatchObject({ completedDates: ["2026-12-02"], amounts: { "2026-12-02": 8 } });
+        await api.undo(id, "2026-12-02");
+        expect(await now()).toMatchObject({ completedDates: [], amounts: {} });
+
+        const pauses = async () => (await now()).pauses.map(({ from, until }) => `${from.slice(5)} ${until?.slice(5) ?? "open"}`);
+        await api.pause([id], "2026-12-10", null);
+        await api.pause([id], "2026-12-15", "2026-12-20"); // the latest choice says when it ends
+        expect(await pauses()).toEqual(["12-10 12-20"]);
+        await api.pause([], "2026-12-05", "2026-12-06"); // none named means all of them
+        expect(await pauses()).toEqual(["12-05 12-06", "12-10 12-20"]);
+        await api.startAgain([id], "2026-12-12");
+        expect(await pauses()).toEqual(["12-05 12-06", "12-10 12-11"]);
+        demo.end();
     });
 });

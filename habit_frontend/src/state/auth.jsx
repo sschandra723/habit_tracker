@@ -2,6 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState } from "r
 import { accountStorage } from "../lib/accountStorage";
 import { createApi } from "../lib/api";
 import { createDemoApi, demo } from "../lib/demo";
+import { forgetHere, stopHere } from "../lib/push";
 import { tokens } from "../lib/tokens";
 
 const API_URL = (import.meta.env.REACT_APP_API_URL ?? "http://localhost:8080").replace(/\/+$/, "");
@@ -26,6 +27,7 @@ export function AuthProvider({ children }) {
     const [user, setUser] = useState(() => (startingMode() === "account" ? accountStorage.getJSON(USER_KEY) : null));
     // Why nobody is signed in: "expired" if the server ended the session, "left" if they signed out
     const [ended, setEnded] = useState(null);
+    const [arrivals, setArrivals] = useState(0); // goes up whenever someone signs in
 
     const server = useMemo(
         () =>
@@ -56,22 +58,22 @@ export function AuthProvider({ children }) {
         return () => {
             current = false;
         };
-    }, [api, mode, remember]);
+    }, [api, arrivals, mode, remember]);
 
-    const enter = useCallback(
-        async (request, email) => {
-            await request;
-            // Someone else's leftovers must never be shown or sent under this account
-            if (accountStorage.getJSON(USER_KEY)?.email?.toLowerCase() !== email.toLowerCase()) {
-                accountStorage.clear();
-                setUser(null);
-            }
-            demo.end();
-            setEnded(null);
-            setMode("account");
-        },
-        [],
-    );
+    /** From here on the device belongs to whoever the new tokens are for. */
+    const enter = useCallback(async (request) => {
+        await request;
+        // Someone else's leftovers must never be shown or sent under this account, and their reminders stop
+        if (accountStorage.getJSON(USER_KEY)?.email !== tokens.owner()) {
+            stopHere();
+            accountStorage.clear();
+            setUser(null);
+        }
+        demo.end();
+        setEnded(null);
+        setArrivals((count) => count + 1);
+        setMode("account");
+    }, []);
 
     const value = useMemo(
         () => ({
@@ -81,11 +83,19 @@ export function AuthProvider({ children }) {
             ended,
             hasAccount: tokens.exist(),
             wakeServer: server.wake,
-            signIn: (details) => enter(server.signIn(details), details.email),
-            signUp: (details) => enter(server.signUp(details), details.email),
+            signIn: (details) => enter(server.signIn(details)),
+            signUp: (details) => enter(server.signUp(details)),
+            resetPassword: (token, password) => enter(server.resetPassword(token, password)),
+            forgotPassword: server.forgotPassword,
+            changePassword: server.changePassword,
+            serverOptions: server.options,
             signOut() {
-                if (mode === "demo") demo.end();
-                else forgetAccount();
+                if (mode === "demo") {
+                    demo.end();
+                } else {
+                    forgetHere(server);
+                    forgetAccount();
+                }
                 setUser(null);
                 setEnded("left");
                 // Leaving the demo goes back to the account, if there is one

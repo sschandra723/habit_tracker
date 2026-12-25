@@ -30,6 +30,13 @@
     font-size: 1.3rem;
 }
 
+.today__paused {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
 .today__new {
     margin-top: 1.6rem;
 }

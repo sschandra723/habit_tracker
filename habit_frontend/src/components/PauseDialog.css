@@ -1,0 +1,23 @@
+.pause {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 1rem;
+    margin-top: 1.1rem;
+    color: var(--ink);
+}
+
+.pause .input {
+    min-width: 0;
+}
+
+.pause .input:disabled {
+    opacity: 0.45;
+}
+
+.pause__choice {
+    grid-column: 1 / -1;
+}
+
+.pause__choice + .pause__choice {
+    margin-top: -0.35rem;
+}

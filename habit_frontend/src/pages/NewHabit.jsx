@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import ConstellationPicker from "../components/ConstellationPicker";
+import { countingDetails, countingProblem } from "../components/CountPicker";
 import HabitFields from "../components/HabitFields";
 import SkyWindow from "../components/SkyWindow";
 import { useTitle } from "../lib/arrival";
@@ -17,7 +18,7 @@ export default function NewHabit() {
     const { key } = useLocation();
     const [params] = useSearchParams();
     useTitle("New habit");
-    const [details, setDetails] = useState({ name: "", description: "", schedule: EVERY_DAY });
+    const [details, setDetails] = useState({ name: "", description: "", schedule: EVERY_DAY, target: null, unit: "", step: 1 });
     const [chosen, setChosen] = useState(() => constellation(params.get("constellation"))?.name ?? null); // null until someone picks
     const [preview, setPreview] = useState(null);
     const [errors, setErrors] = useState({});
@@ -34,10 +35,15 @@ export default function NewHabit() {
             event.currentTarget.querySelector("input").focus();
             return;
         }
-        setErrors({});
+        const problem = countingProblem(details);
+        setErrors(problem ? { target: problem } : {});
+        if (problem) {
+            event.currentTarget.elements.target.focus();
+            return;
+        }
         setSaving(true);
         try {
-            const habit = await create({ ...details, name: details.name.trim(), description: details.description.trim(), constellation: goal, startsOn: today });
+            const habit = await create({ ...details, ...countingDetails(details), name: details.name.trim(), description: details.description.trim(), constellation: goal, startsOn: today });
             navigate("/dashboard", { state: { focus: habit.id }, viewTransition: true });
         } catch (error) {
             setErrors({ ...error.fields, form: error.message });
@@ -62,9 +68,9 @@ export default function NewHabit() {
                 <h1>New habit</h1>
                 <form className="form" onSubmit={submit} noValidate>
                     <HabitFields value={details} onChange={setDetails} errors={errors} autoFocus />
-                    <Ideas onPick={(idea) => setDetails({ ...details, ...idea })} />
+                    <Ideas onPick={(idea) => setDetails({ ...details, target: null, unit: "", step: 1, ...idea })} />
                     <ConstellationPicker value={goal} onChange={setChosen} onPreview={setPreview} habits={habits} progress={progress} />
-                    {errors.form && !errors.name && !errors.description && (
+                    {errors.form && !errors.name && !errors.description && !errors.target && (
                         <p className="field__error" role="alert">
                             {errors.form}
                         </p>

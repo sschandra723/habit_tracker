@@ -1,13 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import Brand from "../components/Brand";
-import ServerNotice from "../components/ServerNotice";
-import SkyWindow from "../components/SkyWindow";
-import { useTitle } from "../lib/arrival";
-import { overheadRA } from "../sky/geometry";
+import Entrance from "../components/Entrance";
+import Field from "../components/Field";
+import ShowPassword from "../components/ShowPassword";
+import { NEW_PASSWORD, newPasswordProblem } from "../lib/password";
 import { useAuth } from "../state/auth";
 import { useToast } from "../state/toasts";
-import "./Auth.css";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,16 +14,15 @@ function check({ name, email, password }, joining) {
     if (joining && !name.trim()) errors.name = "Enter your name";
     if (!email.trim()) errors.email = "Enter your email";
     else if (!EMAIL.test(email.trim())) errors.email = "That email address doesn't look right";
-    if (!password) errors.password = joining ? "Choose a password" : "Enter your password";
-    else if (joining && password.length < 8) errors.password = "Use at least 8 characters";
+    const problem = joining ? newPasswordProblem(password) : !password && "Enter your password";
+    if (problem) errors.password = problem;
     return errors;
 }
 
 export default function Auth() {
     const [params] = useSearchParams();
     const joining = params.get("tab") === "signup";
-    useTitle(joining ? "Create your sky" : "Sign in");
-    const { mode, signIn, signUp, wakeServer, ended } = useAuth();
+    const { mode, signIn, signUp, serverOptions, ended } = useAuth();
     const { state } = useLocation();
     const navigate = useNavigate();
     const toast = useToast();
@@ -36,11 +33,15 @@ export default function Auth() {
     const [errors, setErrors] = useState({});
     const [showing, setShowing] = useState(false);
     const [busy, setBusy] = useState(false);
-    const overhead = useMemo(() => ({ ra: overheadRA(), dec: 25, fov: 95 }), []);
+    const [canReset, setCanReset] = useState(false);
 
+    // Offered only if this server has a way to send the email
     useEffect(() => {
-        wakeServer();
-    }, [wakeServer]);
+        serverOptions().then(
+            (options) => setCanReset(Boolean(options?.passwordReset)),
+            () => {},
+        );
+    }, [serverOptions]);
 
     // They may look around the demo while a sleeping server wakes up, and hear there how it went
     const stillHere = useRef(true);
@@ -81,84 +82,50 @@ export default function Auth() {
 
     if (mode === "account") return <Navigate to={next} replace />;
 
-    const field = (name, label, { hint, ...props }) => (
-        <div className="field">
-            <label className="field__label" htmlFor={name}>
-                {label}
-                {hint && <span className="auth__hint">{hint}</span>}
-            </label>
-            <input
-                id={name}
-                name={name}
-                className="input"
-                value={form[name]}
-                onChange={(event) => setForm({ ...form, [name]: event.target.value })}
-                aria-invalid={Boolean(errors[name])}
-                aria-describedby={errors[name] ? `${name}-error` : undefined}
-                {...props}
-            />
-            {errors[name] && (
-                <p id={`${name}-error`} className="field__error">
-                    {errors[name]}
-                </p>
-            )}
-        </div>
-    );
-
+    const field = (name) => ({ id: name, value: form[name], error: errors[name], onChange: (event) => setForm({ ...form, [name]: event.target.value }) });
     const aboutOneField = errors.name || errors.email || errors.password;
 
+    let notice;
+    if (busy && joining) notice = "Keep this tab open, and your account will be created as soon as it's up. You can look around the demo meanwhile.";
+    else if (busy) notice = "Keep this tab open, and you'll be signed in as soon as it's up.";
+
     return (
-        <div className="split">
-            <SkyWindow className="split__sky" look={overhead} lit={{}} names />
-            <main id="page" className="split__page auth">
-                <Link to="/" className="auth__brand" aria-label="HabitTracker, home">
-                    <Brand />
-                </Link>
-                <ServerNotice>
-                    {!busy
-                        ? "You can fill this in while it does."
-                        : joining
-                          ? "Keep this tab open, and your account will be created as soon as it's up. You can look around the demo meanwhile."
-                          : "Keep this tab open, and you'll be signed in as soon as it's up."}
-                </ServerNotice>
-                <h1>{joining ? "Create your sky" : "Sign in"}</h1>
-                {ended === "expired" && !joining && <p className="auth__lead">You've been signed out. Sign in again and carry on where you were.</p>}
+        <Entrance title={joining ? "Create your sky" : "Sign in"} notice={notice}>
+            {ended === "expired" && !joining && <p className="entrance__lead">You've been signed out. Sign in again and carry on where you were.</p>}
 
-                <form className="auth__form" onSubmit={submit} noValidate>
-                    {joining && field("name", "Your name", { autoComplete: "name", maxLength: 80 })}
-                    {field("email", "Email", { type: "email", autoComplete: "email", inputMode: "email" })}
-                    {field("password", "Password", {
-                        type: showing ? "text" : "password",
-                        autoComplete: joining ? "new-password" : "current-password",
-                        maxLength: 72,
-                        hint: joining && "At least 8 characters",
-                    })}
-                    <label className="auth__show">
-                        <input type="checkbox" checked={showing} onChange={(event) => setShowing(event.target.checked)} />
-                        Show password
-                    </label>
-                    {errors.form && !aboutOneField && (
-                        <p className="field__error" role="alert">
-                            {errors.form}
-                        </p>
+            <form className="entrance__form" onSubmit={submit} noValidate>
+                {joining && <Field label="Your name" autoComplete="name" maxLength={80} {...field("name")} />}
+                <Field label="Email" type="email" autoComplete="email" inputMode="email" {...field("email")} />
+                <Field label="Password" type={showing ? "text" : "password"} {...(joining ? NEW_PASSWORD : { autoComplete: "current-password", maxLength: 72 })} {...field("password")} />
+                <div className="entrance__row">
+                    <ShowPassword showing={showing} onChange={setShowing} />
+                    {canReset && !joining && (
+                        <Link to="/forgot" state={{ email: form.email.trim() }} className="link">
+                            Forgot your password?
+                        </Link>
                     )}
-                    <button type="submit" className="button button--main" disabled={busy}>
-                        {busy ? (joining ? "Creating your account…" : "Signing in…") : joining ? "Create account" : "Sign in"}
-                    </button>
-                </form>
+                </div>
+                {errors.form && !aboutOneField && (
+                    <p className="field__error" role="alert">
+                        {errors.form}
+                    </p>
+                )}
+                <button type="submit" className="button button--main" disabled={busy}>
+                    {busy ? (joining ? "Creating your account…" : "Signing in…") : joining ? "Create account" : "Sign in"}
+                </button>
+            </form>
 
-                <p className="auth__other">
-                    {joining ? "Already have an account? " : "New here? "}
-                    <Link to={joining ? "/auth" : "/auth?tab=signup"} replace state={state} className="link" onClick={() => setErrors({})}>
-                        {joining ? "Sign in" : "Create an account"}
-                    </Link>
-                    {", or "}
-                    <Link to="/demo" className="link">
-                        try the demo
-                    </Link>
-                    .
-                </p>
-            </main>
-        </div>
+            <p className="entrance__other">
+                {joining ? "Already have an account? " : "New here? "}
+                <Link to={joining ? "/auth" : "/auth?tab=signup"} replace state={state} className="link" onClick={() => setErrors({})}>
+                    {joining ? "Sign in" : "Create an account"}
+                </Link>
+                {", or "}
+                <Link to="/demo" className="link">
+                    try the demo
+                </Link>
+                .
+            </p>
+        </Entrance>
     );
 }

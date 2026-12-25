@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { addDays, formatDate, longDate, WEEKDAYS, weekday } from "../lib/dates";
+import { amountOn, amountText, isDue, pauseOn } from "../lib/days";
 import Icon from "./Icon";
 import "./Calendar.css";
 
@@ -39,15 +40,17 @@ export default function Calendar({ habit, today, onToggle }) {
                 ))}
                 {days.map((day, i) => {
                     const isKept = kept.has(day);
-                    const isDue = habit.schedule.includes(weekday(day));
+                    const due = isDue(habit, day);
+                    const amount = habit.target && !isKept ? amountOn(habit, day) : 0;
+                    const about = amount ? `, ${amountText(habit, amount)}` : due ? "" : pauseOn(habit, day) ? ", paused" : ", a day off";
                     return (
                         <button
                             key={day}
                             type="button"
-                            className={`calendar__day ${isDue ? "" : "calendar__day--off"} ${day === today ? "calendar__day--today" : ""}`}
+                            className={`calendar__day ${due ? "" : "calendar__day--off"} ${day === today ? "calendar__day--today" : ""} ${amount ? "calendar__day--begun" : ""}`}
                             style={i === 0 ? { gridColumnStart: weekday(day) } : undefined}
                             aria-pressed={isKept}
-                            aria-label={`${longDate(day)}${isDue ? "" : ", a day off"}`}
+                            aria-label={`${longDate(day)}${about}`}
                             disabled={day > today}
                             onClick={(event) => onToggle(day, !isKept, event.currentTarget)}
                         >
