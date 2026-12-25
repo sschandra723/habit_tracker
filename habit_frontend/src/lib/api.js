@@ -3,10 +3,15 @@ import { serverStatus } from "./serverStatus";
 import { tokens } from "./tokens";
 
 const SLOW_AFTER_MS = 2_500; // by now the server is probably starting up rather than thinking
-const GIVE_UP_AFTER_MS = 100_000; // a free Render server can take over a minute to start
+const ONE_TRY_MS = 100_000;
+const BETWEEN_TRIES_MS = 3_000;
+const GIVE_UP_WAKING_AFTER_MS = 5 * 60_000;
+const SURELY_AWAKE_FOR_MS = 10 * 60_000; // a free Render server goes to sleep after 15 minutes without a request
 const STARTING_UP = [502, 503, 504];
-const RETRY_DELAY_MS = 3_000;
-const RETRIES = 4;
+
+const OFFLINE = "You're offline. Check your connection and try again.";
+const NO_ANSWER = "The server didn't answer. Check your connection and try again.";
+const NOT_STARTING = "The server isn't starting at the moment. That's not something you did, so try again in a few minutes.";
 
 export class ApiError extends Error {
     /** @param status 0 when no answer came back at all */
@@ -24,6 +29,22 @@ export class ApiError extends Error {
 }
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const isOffline = () => navigator.onLine === false;
+
+/** Does something that needs the server, and lets the app explain the wait if there is one. */
+async function explainingWaits(work) {
+    let explaining = false;
+    const slow = setTimeout(() => {
+        explaining = true;
+        serverStatus.startWaiting();
+    }, SLOW_AFTER_MS);
+    try {
+        return await work();
+    } finally {
+        clearTimeout(slow);
+        if (explaining) serverStatus.stopWaiting();
+    }
+}
 
 /** The server's shape of a habit, with nothing left undefined. */
 export function toHabit(raw) {
@@ -44,49 +65,76 @@ export function toHabit(raw) {
 
 export function createApi({ baseUrl, onSignedOut }) {
     let refreshing = null;
+    let waking = null;
+    let answeredAt = 0;
 
-    /** One request, with no idea about sessions. */
-    async function send(path, { method = "GET", body, token } = {}) {
-        const headers = {};
-        if (body) headers["Content-Type"] = "application/json";
-        if (token) headers.Authorization = `Bearer ${token}`;
-
-        let countedAsSlow = false;
-        const slow = setTimeout(() => {
-            countedAsSlow = true;
-            serverStatus.startWaiting();
-        }, SLOW_AFTER_MS);
-
+    async function isUp() {
         try {
-            for (let attempt = 0; ; attempt++) {
-                const response = await fetch(baseUrl + path, {
-                    method,
-                    headers,
-                    body: body && JSON.stringify(body),
-                    signal: AbortSignal.timeout(GIVE_UP_AFTER_MS),
-                });
-                // Repeating a POST could do it twice, so only the others are retried
-                if (STARTING_UP.includes(response.status) && method !== "POST" && attempt < RETRIES) {
-                    await pause(RETRY_DELAY_MS);
-                    continue;
-                }
-                return await read(response);
-            }
-        } catch (error) {
-            if (error instanceof ApiError) throw error;
-            throw new ApiError(
-                navigator.onLine === false
-                    ? "You're offline. Check your connection and try again."
-                    : "The server didn't answer. Check your connection and try again.",
-            );
-        } finally {
-            clearTimeout(slow);
-            if (countedAsSlow) serverStatus.stopWaiting();
+            const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(ONE_TRY_MS) });
+            if (response.ok) answeredAt = Date.now();
+            return response.ok;
+        } catch {
+            return false;
         }
     }
 
+    /**
+     * Resolves once the server is up. A free one sleeps when nobody uses it and takes minutes to
+     * start. Meanwhile its host answers with a page that browsers won't show to another site, which
+     * looks the same as no answer, so the way to find out is to keep asking something harmless.
+     */
+    function awake() {
+        if (Date.now() - answeredAt < SURELY_AWAKE_FOR_MS) return Promise.resolve();
+        waking ??= (async () => {
+            const giveUpAt = Date.now() + GIVE_UP_WAKING_AFTER_MS;
+            while (!(await isUp())) {
+                if (isOffline()) throw new ApiError(OFFLINE);
+                if (Date.now() >= giveUpAt) throw new ApiError(NOT_STARTING);
+                await pause(BETWEEN_TRIES_MS);
+            }
+        })().finally(() => {
+            waking = null;
+        });
+        return waking;
+    }
+
+    /** One request, with no idea about sessions. Nothing is sent until the server is there to receive it. */
+    const send = (path, { method = "GET", body, token } = {}) =>
+        explainingWaits(async () => {
+            const headers = {};
+            if (body) headers["Content-Type"] = "application/json";
+            if (token) headers.Authorization = `Bearer ${token}`;
+
+            for (let attempt = 1; ; attempt++) {
+                await awake();
+                let response = null;
+                try {
+                    response = await fetch(baseUrl + path, {
+                        method,
+                        headers,
+                        body: body && JSON.stringify(body),
+                        signal: AbortSignal.timeout(ONE_TRY_MS),
+                    });
+                } catch {
+                    // no answer
+                }
+                if (response && !STARTING_UP.includes(response.status)) {
+                    answeredAt = Date.now();
+                    return read(response);
+                }
+                answeredAt = 0; // it may have gone back to sleep
+                // Repeating a POST could do it twice, so only the others get a second try
+                if (method === "POST" || attempt === 2 || isOffline()) {
+                    if (response) return read(response);
+                    throw new ApiError(isOffline() ? OFFLINE : NO_ANSWER);
+                }
+            }
+        });
+
     async function read(response) {
-        const text = await response.text();
+        const text = await response.text().catch(() => {
+            throw new ApiError(NO_ANSWER); // cut off halfway
+        });
         let data = null;
         try {
             data = text ? JSON.parse(text) : null;
@@ -141,7 +189,7 @@ export function createApi({ baseUrl, onSignedOut }) {
 
     return {
         /** Start waking a sleeping server while the person is still reading. */
-        wake: () => send("/api/health").catch(() => {}),
+        wake: () => explainingWaits(awake).catch(() => {}),
 
         signUp: (details) => send("/api/auth/signup", { method: "POST", body: details }).then(tokens.save),
         signIn: (details) => send("/api/auth/login", { method: "POST", body: details }).then(tokens.save),

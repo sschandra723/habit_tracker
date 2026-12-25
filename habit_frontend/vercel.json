@@ -3,6 +3,8 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "build",
+  "functions": { "api/keep-awake.js": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/keep-awake", "schedule": "30 1 * * *" }],
   "rewrites": [{ "source": "/((?!assets/).*)", "destination": "/index.html" }],
   "headers": [
     {

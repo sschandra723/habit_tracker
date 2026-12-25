@@ -68,9 +68,16 @@ To run the server without Docker, use Java 21, set the variables below and run `
 | Backend | `DB_USERNAME`, `DB_PASSWORD` | |
 | Backend | `DB_SSLMODE` | `require` unless you set it. Use `disable` for a local database. |
 | Backend | `JWT_SECRET` | At least 32 characters, and kept secret |
-| Backend | `CORS_ORIGINS` | Addresses the frontend is served from, separated by commas |
+| Backend | `CORS_ORIGINS` | Other addresses the frontend is served from, separated by commas. The live one is always allowed. |
 | Backend | `PORT` | `8080` unless you set it |
 | Frontend | `REACT_APP_API_URL` | Where the backend is. `http://localhost:8080` unless you set it. |
+
+### Living on free hosting
+
+Everything here runs on free plans, which switch things off when they're not used:
+
+- **Render** puts the server to sleep after 15 minutes. The app opens without it, says that it's waking up, and holds on to whatever you do until it's ready.
+- **Supabase** pauses the database after about a week, and the server can't start without it. Vercel calls [`keep-awake.js`](habit_frontend/api/keep-awake.js) once a day so that it's never unused for that long. If it does get paused, resume it from the Supabase dashboard.
 
 ### Tests
 

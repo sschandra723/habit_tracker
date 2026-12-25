@@ -95,7 +95,13 @@ export default function Auth() {
                 <Link to="/" className="auth__brand" aria-label="HabitTracker, home">
                     <Brand />
                 </Link>
-                <ServerNotice>Keep this page open.</ServerNotice>
+                <ServerNotice>
+                    {!busy
+                        ? "You can fill this in while it does."
+                        : joining
+                          ? "Your account will be created as soon as it's up."
+                          : "You'll be signed in as soon as it's up."}
+                </ServerNotice>
                 <h1>{joining ? "Create your sky" : "Sign in"}</h1>
                 {ended === "expired" && !joining && <p className="auth__lead">You've been signed out. Sign in again and carry on where you were.</p>}
 

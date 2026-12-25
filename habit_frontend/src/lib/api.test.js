@@ -11,10 +11,14 @@ let onSignedOut;
 let api;
 let calls;
 
-/** Answers each request with the first rule that matches, and records what was asked. */
-function serverSays(rules) {
+/** Answers each request by these rules, and records what was asked. It's awake unless told otherwise. */
+function serverSays(rules, isAwake = () => true) {
     calls = [];
     vi.stubGlobal("fetch", vi.fn(async (url, { method, headers, body }) => {
+        if (url.endsWith("/api/health")) {
+            if (isAwake()) return reply(200, { status: "healthy" });
+            throw new TypeError("Failed to fetch");
+        }
         const call = { path: url.replace("http://api", ""), method, token: headers.Authorization?.slice(7), body: body && JSON.parse(body) };
         calls.push(call);
         const answer = rules(call);
@@ -92,38 +96,81 @@ describe("problems", () => {
         await expect(api.rename("")).rejects.toMatchObject({ message: "Enter your name", fields: { name: "Enter your name" }, isTemporary: false });
     });
 
-    it("waits for a server that is starting up, but never sends a POST twice", async () => {
-        vi.useFakeTimers();
-        let ready = false;
-        serverSays(() => (ready ? reply(200, {}) : reply(503)));
-        const me = api.me();
-        await vi.advanceTimersByTimeAsync(3_000);
-        ready = true;
-        await vi.advanceTimersByTimeAsync(3_000);
-        await expect(me).resolves.toEqual({});
+    it("tries again if the server was restarting, but never sends a POST twice", async () => {
+        let answers = [reply(503), reply(200, {})];
+        serverSays(() => answers.shift());
+        await expect(api.me()).resolves.toEqual({});
 
-        ready = false;
+        answers = [reply(503), reply(200, {})];
         calls = [];
         await expect(api.signUp({ email: "a@b.c" })).rejects.toMatchObject({ status: 503 });
         expect(calls).toHaveLength(1);
     });
 
-    it("says so when the server is slow, and stops saying so afterwards", async () => {
-        vi.useFakeTimers();
-        let answer;
-        vi.stubGlobal("fetch", () => new Promise((resolve) => (answer = resolve)));
-        const me = api.me();
-        await vi.advanceTimersByTimeAsync(1_000);
-        expect(serverStatus.isSlow()).toBe(false);
-        await vi.advanceTimersByTimeAsync(2_000);
-        expect(serverStatus.isSlow()).toBe(true);
-        answer(reply(200, {}));
-        await me;
-        expect(serverStatus.isSlow()).toBe(false);
-    });
-
     it("explains when the server is older than the app", async () => {
         serverSays(() => reply(200, [{ id: 1, name: "Read" }]));
         await expect(api.habits()).rejects.toThrow(/still being updated/);
+    });
+});
+
+describe("a server that's asleep", () => {
+    beforeEach(() => vi.useFakeTimers());
+
+    it("holds on to a sign-up until the server is up, then sends it once", async () => {
+        let isAwake = false;
+        serverSays(() => reply(201, pair("new")), () => isAwake);
+        const joining = api.signUp({ email: "a@b.c" });
+        await vi.advanceTimersByTimeAsync(120_000);
+        expect(calls).toHaveLength(0);
+        expect(serverStatus.isSlow()).toBe(true);
+
+        isAwake = true;
+        await vi.advanceTimersByTimeAsync(5_000);
+        await joining;
+        expect(calls).toHaveLength(1);
+        expect(serverStatus.isSlow()).toBe(false);
+        expect(tokens.access()).toBe("new-access");
+    });
+
+    it("says it isn't starting after five minutes, and starts over if asked again", async () => {
+        serverSays(() => reply(201, pair("new")), () => false);
+        for (let i = 0; i < 2; i++) {
+            const joining = expect(api.signUp({ email: "a@b.c" })).rejects.toThrow(/isn't starting/);
+            await vi.advanceTimersByTimeAsync(5 * 60_000 + 10_000);
+            await joining;
+        }
+        expect(calls).toHaveLength(0);
+    });
+
+    it("doesn't wait when it's the device that is offline", async () => {
+        vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+        serverSays(() => reply(200, {}), () => false);
+        await expect(api.signIn({ email: "a@b.c" })).rejects.toThrow(/You're offline/);
+    });
+
+    it("asks only once at a time, however much is waiting", async () => {
+        tokens.save(pair("ok"));
+        let isAwake = false;
+        serverSays(() => reply(200, []), () => isAwake);
+        const all = Promise.all([api.wake(), api.me(), api.habits()]);
+        await vi.advanceTimersByTimeAsync(10_000);
+        expect(fetch).toHaveBeenCalledTimes(4); // now, and every three seconds
+        isAwake = true;
+        await vi.advanceTimersByTimeAsync(3_000);
+        await all;
+        expect(calls).toHaveLength(2);
+    });
+
+    it("notices when it goes back to sleep", async () => {
+        tokens.save(pair("ok"));
+        let isAwake = true;
+        serverSays(() => (isAwake ? reply(200, {}) : new TypeError("Failed to fetch")), () => isAwake);
+        await api.me();
+        isAwake = false;
+        const me = api.me();
+        await vi.advanceTimersByTimeAsync(60_000);
+        isAwake = true;
+        await vi.advanceTimersByTimeAsync(5_000);
+        await expect(me).resolves.toEqual({});
     });
 });

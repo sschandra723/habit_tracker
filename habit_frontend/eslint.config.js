@@ -15,6 +15,6 @@ export default [
             parserOptions: { ecmaFeatures: { jsx: true } },
         },
     },
-    { files: ["*.config.js"], languageOptions: { globals: globals.node } },
+    { files: ["*.config.js", "api/**"], languageOptions: { globals: globals.node } },
     { files: ["src/service-worker.js"], languageOptions: { globals: globals.serviceworker } },
 ];

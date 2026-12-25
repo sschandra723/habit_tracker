@@ -74,7 +74,14 @@ jobs:
           npx playwright install --with-deps chromium firefox webkit
 
       - name: Wait for the server
-        run: curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+        run: curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/api/health
+
+      - name: The live app is let in
+        run: |
+          curl --silent --head --request OPTIONS http://localhost:8080/api/auth/signup \
+            --header "Origin: https://habit-tracker-constellation.vercel.app" \
+            --header "Access-Control-Request-Method: POST" \
+            | tee /dev/stderr | grep --ignore-case --quiet "access-control-allow-origin: https://habit-tracker-constellation.vercel.app"
 
       - name: Use it in Chrome, Firefox and on an iPhone
         working-directory: habit_frontend

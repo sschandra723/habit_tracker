@@ -49,6 +49,14 @@ class ApiTest extends ApiCalls {
     // ── Accounts ─────────────────────────────────────────────────────────────
 
     @Test
+    void anyoneCanAskWhetherTheServerIsUp() throws Exception {
+        for (String path : List.of("/", "/health", "/api/health")) {
+            assertEquals(200, send(HttpMethod.GET, path, null, null).status(), path);
+        }
+        assertEquals("healthy", send(HttpMethod.GET, "/api/health", null, null).body().get("status").asText());
+    }
+
+    @Test
     void signingUpWithSomeoneElsesIdDoesNotTakeOverTheirAccount() throws Exception {
         Person asha = signUp("Asha");
         long ashaId = send(HttpMethod.GET, "/api/users/me", asha.accessToken(), null).body().get("id").asLong();
