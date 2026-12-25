@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public class HabitDTO {
 
@@ -27,6 +28,18 @@ public class HabitDTO {
 
     private LocalDate createdOn;
 
+    /** How much makes a day, for a habit that's counted. One turns counting off. Leave out when updating to keep it. */
+    @Min(value = 1, message = "Count to at least 1")
+    @Max(value = 100_000, message = "Count to 100,000 at most")
+    private Integer target;
+
+    @Size(max = 30, message = "Keep it under 30 characters")
+    private String unit;
+
+    /** How much each press adds */
+    @Min(1) @Max(100_000)
+    private Integer step;
+
     /** The constellation being worked towards now, and the first day that counts towards it. */
     private String targetConstellation;
     private LocalDate constellationStartDate;
@@ -34,6 +47,9 @@ public class HabitDTO {
     // Only ever sent by the server
     private List<GoalDTO> goals;
     private List<LocalDate> completedDates;
+    private Map<LocalDate, Integer> amounts;
+    private List<PauseDTO> pauses;
+    private String remindAt;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -64,4 +80,22 @@ public class HabitDTO {
 
     public List<LocalDate> getCompletedDates() { return completedDates; }
     public void setCompletedDates(List<LocalDate> completedDates) { this.completedDates = completedDates; }
+
+    public Integer getTarget() { return target; }
+    public void setTarget(Integer target) { this.target = target; }
+
+    public String getUnit() { return unit; }
+    public void setUnit(String unit) { this.unit = unit; }
+
+    public Integer getStep() { return step; }
+    public void setStep(Integer step) { this.step = step; }
+
+    public Map<LocalDate, Integer> getAmounts() { return amounts; }
+    public void setAmounts(Map<LocalDate, Integer> amounts) { this.amounts = amounts; }
+
+    public List<PauseDTO> getPauses() { return pauses; }
+    public void setPauses(List<PauseDTO> pauses) { this.pauses = pauses; }
+
+    public String getRemindAt() { return remindAt; }
+    public void setRemindAt(String remindAt) { this.remindAt = remindAt; }
 }

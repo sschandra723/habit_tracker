@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "users")
 public class User {
@@ -27,6 +29,9 @@ public class User {
     @NotBlank(message = "Password Required")
     private String password;
 
+    /** Anyone signed in before this moment has to sign in again. Set when the password changes. */
+    @JsonIgnore
+    private Instant tokensValidFrom;
 
     // Constructors
     public User() {}
@@ -68,5 +73,13 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public Instant getTokensValidFrom() {
+        return tokensValidFrom;
+    }
+
+    public void setTokensValidFrom(Instant tokensValidFrom) {
+        this.tokensValidFrom = tokensValidFrom;
     }
 }

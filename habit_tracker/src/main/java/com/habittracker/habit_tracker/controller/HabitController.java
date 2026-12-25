@@ -2,6 +2,8 @@ package com.habittracker.habit_tracker.controller;
 
 import com.habittracker.habit_tracker.dto.GoalDTO;
 import com.habittracker.habit_tracker.dto.HabitDTO;
+import com.habittracker.habit_tracker.dto.PauseRequest;
+import com.habittracker.habit_tracker.dto.StartAgainRequest;
 import com.habittracker.habit_tracker.service.HabitService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -48,6 +50,18 @@ public class HabitController {
     @PatchMapping("/{id}/constellation")
     public HabitDTO setConstellation(@PathVariable Long id, @Valid @RequestBody GoalDTO goal, Authentication auth) {
         return habitService.setConstellation(id, goal, auth.getName());
+    }
+
+    /** Body: { "habits": [4, 7], "from": "2026-12-26", "until": "2027-01-03" } */
+    @PostMapping("/pause")
+    public List<HabitDTO> pause(@Valid @RequestBody PauseRequest request, Authentication auth) {
+        return habitService.pause(request, auth.getName());
+    }
+
+    /** Body: { "habits": [4, 7], "today": "2026-12-30" } */
+    @PostMapping("/start-again")
+    public List<HabitDTO> startAgain(@RequestBody StartAgainRequest request, Authentication auth) {
+        return habitService.startAgain(request, auth.getName());
     }
 
     @DeleteMapping("/{id}")

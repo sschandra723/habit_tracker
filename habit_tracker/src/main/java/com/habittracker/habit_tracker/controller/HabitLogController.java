@@ -5,6 +5,8 @@ import com.habittracker.habit_tracker.service.HabitLogService;
 import com.habittracker.habit_tracker.util.Constellations;
 import com.habittracker.habit_tracker.util.Constellations.Constellation;
 import com.habittracker.habit_tracker.util.LocalDays;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -40,16 +42,21 @@ public class HabitLogController {
         this.habitLogService = habitLogService;
     }
 
-    /** Keep a day. Safe to repeat. */
+    /**
+     * Keep a day. Safe to repeat. For habits that are counted, "amount" is how much was done so far
+     * that day: the total, so that sending it twice changes nothing.
+     */
     @PutMapping("/{habitId}/days/{date}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void keep(@PathVariable Long habitId,
                      @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                     @RequestParam(required = false) @Min(0) @Max(1_000_000) Integer amount,
                      Authentication auth) {
         try {
-            habitLogService.keep(habitId, auth.getName(), date);
-        } catch (DataIntegrityViolationException keptAlready) {
-            // Another device kept the same day at the same moment. Either way, the day is kept.
+            habitLogService.keep(habitId, auth.getName(), date, amount);
+        } catch (DataIntegrityViolationException savedAtTheSameMoment) {
+            // Another device was first to save this day. It exists now, so this time it's a change.
+            habitLogService.keep(habitId, auth.getName(), date, amount);
         }
     }
 
@@ -66,7 +73,7 @@ public class HabitLogController {
     public Map<String, String> markToday(@PathVariable Long habitId,
                                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate today,
                                          Authentication auth) {
-        boolean added = habitLogService.keep(habitId, auth.getName(), LocalDays.orUtcToday(today));
+        boolean added = habitLogService.keep(habitId, auth.getName(), LocalDays.orUtcToday(today), null);
         return Map.of("message", added ? "Habit marked!" : "Already marked today");
     }
 

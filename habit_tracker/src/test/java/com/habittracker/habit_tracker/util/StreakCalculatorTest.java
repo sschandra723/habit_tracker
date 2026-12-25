@@ -37,7 +37,7 @@ class StreakCalculatorTest {
         List<LocalDate> kept = new ArrayList<>();
         example.get("kept").forEach(day -> kept.add(LocalDate.parse(day.asText())));
 
-        assertEquals(example.get("current").asInt(), StreakCalculator.current(kept, schedule, today), "current streak");
-        assertEquals(example.get("best").asInt(), StreakCalculator.best(kept, schedule, today), "best streak");
+        assertEquals(example.get("current").asInt(), StreakCalculator.current(kept, day -> Schedule.isDue(day, schedule), today), "current streak");
+        assertEquals(example.get("best").asInt(), StreakCalculator.best(kept, day -> Schedule.isDue(day, schedule), today), "best streak");
     }
 }

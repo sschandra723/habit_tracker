@@ -12,7 +12,7 @@ import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDate;
 
-/** One day a habit was kept. */
+/** One day of a habit: kept, or on the way there if it's one that is counted. */
 @Entity
 @Table(name = "habit_logs",
         uniqueConstraints = @UniqueConstraint(name = "uk_habit_logs_habit_date", columnNames = {"habit_id", "date"}))
@@ -25,6 +25,9 @@ public class HabitLog {
     private LocalDate date;
 
     private boolean completed;
+
+    /** How much was done, for habits that are counted. */
+    private Integer amount;
 
     @ManyToOne
     @JoinColumn(name = "habit_id",
@@ -44,6 +47,8 @@ public class HabitLog {
     public void      setDate(LocalDate date)         { this.date = date; }
     public boolean   isCompleted()                   { return completed; }
     public void      setCompleted(boolean completed) { this.completed = completed; }
+    public Integer   getAmount()                     { return amount; }
+    public void      setAmount(Integer amount)       { this.amount = amount; }
     public Habit     getHabit()                      { return habit; }
     public void      setHabit(Habit habit)           { this.habit = habit; }
 }
