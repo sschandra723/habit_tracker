@@ -215,7 +215,7 @@ test.describe("with stand-ins for the services on the internet", () => {
         await phone.getByRole("button", { name: "Send the link" }).click();
         await expect(phone.getByRole("heading", { name: "Look in your email" })).toBeVisible();
 
-        const mail = JSON.parse((await standIns.next()).body);
+        const mail = JSON.parse(await standIns.next("/mail"));
         expect(mail.to).toBe(email);
         await phone.goto(mail.text.match(/http\S+/)[0]);
         await phone.getByLabel(/^New password/).fill("a-better-password");
@@ -246,15 +246,18 @@ test.describe("with stand-ins for the services on the internet", () => {
             await chrome.send("ServiceWorker.enable");
             /** From the server's message to what the service worker shows. */
             const receive = async () => {
-                const data = phone.read((await standIns.next()).body);
+                const data = phone.read(await standIns.next(phone.address));
                 await chrome.send("ServiceWorker.deliverPushMessage", { origin: new URL(page.url()).origin, registrationId, data });
                 return JSON.parse(data);
             };
-            const shown = (tag) =>
-                page.evaluate(async (only) => {
+            /** Asked at the very moment one appears, Chrome takes it for closed and forgets it. So give it half a second. */
+            const shown = async (tag) => {
+                await page.waitForTimeout(500);
+                return page.evaluate(async (only) => {
                     const notifications = await (await navigator.serviceWorker.ready).getNotifications({ tag: only });
                     return notifications.map(({ title, body, actions }) => [title, body, ...actions.map((action) => action.title)].join(" | "));
                 }, tag);
+            };
 
             await openHabit(page, "Walking");
             const inAMinute = await page.evaluate(() => new Date(Date.now() + 60_000).toTimeString().slice(0, 5));
@@ -262,11 +265,11 @@ test.describe("with stand-ins for the services on the internet", () => {
             await page.getByRole("button", { name: "Remind me" }).click();
             await expect(page.getByText(/^You'll be reminded at/)).toBeVisible();
             await receive();
-            await expect.poll(() => shown("test")).toEqual(["Reminders are on | This is what they'll look like."]);
+            expect(await shown("test")).toEqual(["Reminders are on | This is what they'll look like."]);
 
             await page.getByRole("link", { name: "Today", exact: true }).first().click();
             const { tag } = await receive(); // within a minute or so
-            await expect.poll(() => shown(tag)).toEqual(["Walking | Today is still open. | Done"]);
+            expect(await shown(tag)).toEqual(["Walking | Today is still open. | Done"]);
 
             // The button. Nobody but the browser itself can really press it, so the press is made up in the worker.
             await context.serviceWorkers()[0].evaluate(async (only) => {
@@ -275,8 +278,8 @@ test.describe("with stand-ins for the services on the internet", () => {
                 press.waitUntil = () => {};
                 self.dispatchEvent(press);
             }, tag);
-            await expect.poll(() => shown(tag)).toEqual(["Walking | Kept. Another star is lit."]);
             await expectKept(page, "Walking"); // in the open app, without touching it
+            expect(await shown(tag)).toEqual(["Walking | Kept. Another star is lit."]);
             await expect.poll(() => shown(tag), { timeout: 10_000 }).toEqual([]);
         });
     });

@@ -9,22 +9,34 @@ export const HERE = process.env.STAND_INS;
 const PORT = 9100;
 
 export function startStandIns() {
-    const received = [];
-    const waiting = [];
+    const received = []; // [address, body], oldest first
+    const waiting = []; // [address, resolve]
+    /** Hands over what somebody waits for. Messages for others, like the phone of an earlier test, stay where they are. */
+    const handOver = () => {
+        for (const waiter of [...waiting]) {
+            const message = received.find(([address]) => address === waiter[0]);
+            if (!message) continue;
+            received.splice(received.indexOf(message), 1);
+            waiting.splice(waiting.indexOf(waiter), 1);
+            waiter[1](message[1]);
+        }
+    };
     const server = createServer(async (request, response) => {
         const parts = [];
         for await (const part of request) parts.push(part);
-        const message = { path: request.url, body: Buffer.concat(parts) };
-        const waiter = waiting.shift();
-        if (waiter) waiter(message);
-        else received.push(message);
+        received.push([request.url, Buffer.concat(parts)]);
         if (request.url === "/mail") response.end("sent");
         else response.writeHead(201).end();
+        handOver();
     });
     server.listen(PORT, "0.0.0.0");
     return {
-        /** What arrives next, however long that takes. */
-        next: () => (received.length ? Promise.resolve(received.shift()) : new Promise((resolve) => waiting.push(resolve))),
+        /** The next thing to arrive at this address, however long that takes. */
+        next: (address) =>
+            new Promise((resolve) => {
+                waiting.push([address, resolve]);
+                handOver();
+            }),
         stop: () => server.close(),
     };
 }
@@ -36,9 +48,11 @@ export function createPhone() {
     const keys = createECDH("prime256v1");
     keys.generateKeys();
     const secret = randomBytes(16);
+    const address = `/push/${randomBytes(8).toString("hex")}`;
     return {
+        address,
         subscription: {
-            endpoint: `http://${HERE}:${PORT}/push/${randomBytes(8).toString("hex")}`,
+            endpoint: `http://${HERE}:${PORT}${address}`,
             keys: { p256dh: keys.getPublicKey().toString("base64url"), auth: secret.toString("base64url") },
         },
         read(body) {
