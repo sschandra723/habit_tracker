@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Brand from "../components/Brand";
 import ServerNotice from "../components/ServerNotice";
 import SkyWindow from "../components/SkyWindow";
 import { useTitle } from "../lib/arrival";
 import { overheadRA } from "../sky/geometry";
 import { useAuth } from "../state/auth";
+import { useToast } from "../state/toasts";
 import "./Auth.css";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,6 +27,8 @@ export default function Auth() {
     useTitle(joining ? "Create your sky" : "Sign in");
     const { mode, signIn, signUp, wakeServer, ended } = useAuth();
     const { state } = useLocation();
+    const navigate = useNavigate();
+    const toast = useToast();
     // Decided before asking the server, so that being signed in has exactly one place to lead
     const [next, setNext] = useState("/dashboard");
 
@@ -38,6 +41,15 @@ export default function Auth() {
     useEffect(() => {
         wakeServer();
     }, [wakeServer]);
+
+    // They may look around the demo while a sleeping server wakes up, and hear there how it went
+    const stillHere = useRef(true);
+    useEffect(() => {
+        stillHere.current = true;
+        return () => {
+            stillHere.current = false;
+        };
+    }, []);
 
     const submit = async (event) => {
         event.preventDefault();
@@ -54,7 +66,14 @@ export default function Auth() {
         try {
             if (joining) await signUp({ name: form.name.trim(), email, password: form.password });
             else await signIn({ email, password: form.password });
+            if (stillHere.current) return;
+            navigate("/dashboard");
+            toast({ message: joining ? "Your account is ready. This is your own sky now." : "You're signed in. This is your own sky now." });
         } catch (error) {
+            if (!stillHere.current) {
+                toast({ tone: "error", message: `${joining ? "Your account couldn't be created." : "You couldn't be signed in."} ${error.message}` });
+                return;
+            }
             setErrors({ ...error.fields, form: error.message });
             setBusy(false);
         }
@@ -99,8 +118,8 @@ export default function Auth() {
                     {!busy
                         ? "You can fill this in while it does."
                         : joining
-                          ? "Your account will be created as soon as it's up."
-                          : "You'll be signed in as soon as it's up."}
+                          ? "Keep this tab open, and your account will be created as soon as it's up. You can look around the demo meanwhile."
+                          : "Keep this tab open, and you'll be signed in as soon as it's up."}
                 </ServerNotice>
                 <h1>{joining ? "Create your sky" : "Sign in"}</h1>
                 {ended === "expired" && !joining && <p className="auth__lead">You've been signed out. Sign in again and carry on where you were.</p>}

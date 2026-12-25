@@ -8,7 +8,7 @@ import CrashGuard from "./components/CrashGuard";
 const TODAY = "2026-12-25";
 
 function pretendServer({ habits = [] } = {}) {
-    const server = { habits, failing: false, refusing: false };
+    const server = { habits, failing: false, refusing: false, awake: Promise.resolve(), beforeAnswering: null };
     const answer = (status, body = null) => new Response(body && JSON.stringify(body), { status });
     const makeHabit = (details, id) => ({ id, name: "", description: "", schedule: null, createdOn: TODAY, goals: [], completedDates: [], ...details });
     server.habits = habits.map((habit, i) => makeHabit(habit, i + 1));
@@ -16,12 +16,18 @@ function pretendServer({ habits = [] } = {}) {
     vi.stubGlobal("fetch", async (address, { method, headers, body }) => {
         const path = new URL(address).pathname;
         const sent = body && JSON.parse(body);
-        if (path === "/api/health") return answer(200, { status: "healthy" });
+        if (path === "/api/health") {
+            await server.awake;
+            return answer(200, { status: "healthy" });
+        }
         if (server.failing) return answer(500);
         if (path.startsWith("/api/auth/")) return answer(200, { accessToken: "access", refreshToken: "refresh" });
         if (headers.Authorization !== "Bearer access") return answer(401, { message: "Sign in first" });
         if (path === "/api/users/me") return answer(200, { id: 1, name: "Asha", email: "asha@example.com" });
-        if (path === "/api/habits" && method === "GET") return answer(200, server.habits);
+        if (path === "/api/habits" && method === "GET") {
+            await server.beforeAnswering;
+            return answer(200, server.habits);
+        }
 
         const [, id, date] = path.match(/^\/api\/logs\/(\d+)\/days\/(.+)$/) ?? path.match(/^\/api\/habits\/(\d+)\/constellation$/) ?? [];
         const habit = server.habits.find((h) => h.id === Number(id));
@@ -86,6 +92,37 @@ describe("getting in and out", () => {
         await press("Sign out");
         await heading("Every day you keep lights a star");
         expect(Object.keys(localStorage)).toEqual(["theme"]);
+    });
+
+    it("leaves nothing behind even if the habits arrive just after signing out", async () => {
+        const server = pretendServer({ habits: [READ] });
+        let arrive;
+        server.beforeAnswering = new Promise((resolve) => (arrive = resolve));
+        signedIn();
+        open("/account");
+        await press("Sign out");
+        arrive();
+        await heading("Every day you keep lights a star");
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(Object.keys(localStorage)).toEqual(["theme"]);
+    });
+
+    it("creates an account once a sleeping server is up, even from inside the demo", async () => {
+        const server = pretendServer();
+        let wakeUp;
+        server.awake = new Promise((resolve) => (wakeUp = resolve));
+        open("/auth?tab=signup");
+        type("Your name", "Asha");
+        type("Email", "asha@example.com");
+        type(/^Password/, "a-good-password");
+        await press("Create account");
+        await button("Creating your account…");
+        fireEvent.click(screen.getByRole("link", { name: "try the demo" }));
+        await button("Read 20 pages, not kept yet");
+
+        wakeUp();
+        await screen.findByText("Your account is ready. This is your own sky now.");
+        await screen.findByText("Nothing in your sky yet");
     });
 
     it("runs a demo without a server, and lets people out of it", async () => {

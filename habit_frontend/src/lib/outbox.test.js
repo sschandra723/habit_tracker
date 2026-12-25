@@ -49,6 +49,21 @@ describe("unsaved days", () => {
         expect(onChange).toHaveBeenLastCalledWith(0, false);
     });
 
+    it("stay stored, untouched, when the outbox is closed while one is being sent", async () => {
+        const request = pending();
+        send.mockReturnValueOnce(request.promise);
+        const box = open();
+        box.add(7, DAY, true);
+        box.close();
+        localStorage.setItem("unsavedDays", "someone else's");
+        onChange.mockClear();
+        request.resolve();
+        await vi.runAllTimersAsync();
+        expect(localStorage.getItem("unsavedDays")).toBe("someone else's");
+        expect(onChange).not.toHaveBeenCalled();
+        expect(send).toHaveBeenCalledOnce();
+    });
+
     it("survive closing the page", async () => {
         send.mockRejectedValue(new ApiError("No answer"));
         open().add(7, DAY, true);

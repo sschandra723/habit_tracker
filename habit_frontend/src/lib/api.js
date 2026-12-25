@@ -11,6 +11,7 @@ const STARTING_UP = [502, 503, 504];
 
 const OFFLINE = "You're offline. Check your connection and try again.";
 const NO_ANSWER = "The server didn't answer. Check your connection and try again.";
+const SIGNED_OUT = "You've been signed out. Sign in again to continue.";
 const NOT_STARTING = "The server isn't starting at the moment. That's not something you did, so try again in a few minutes.";
 
 export class ApiError extends Error {
@@ -71,6 +72,7 @@ export function createApi({ baseUrl, onSignedOut }) {
     async function isUp() {
         try {
             const response = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(ONE_TRY_MS) });
+            await response.text(); // until it has been read, the connection stays open
             if (response.ok) answeredAt = Date.now();
             return response.ok;
         } catch {
@@ -146,22 +148,29 @@ export function createApi({ baseUrl, onSignedOut }) {
         throw new ApiError(data?.message ?? fallback, { status: response.status, fields: data?.fields });
     }
 
-    function endSession() {
+    // Waiting for a sleeping server can take minutes. By the time it answers they may have signed out,
+    // or someone else in, and then the answer mustn't change anything.
+    const signedOut = () => new ApiError(SIGNED_OUT, { status: 401 });
+
+    function endSessionOf(owner) {
+        if (tokens.owner() !== owner) return;
         tokens.clear();
         onSignedOut();
     }
 
     /** Swap the refresh token for a new pair. Requests that need it at the same moment share one swap. */
-    function renew() {
+    function renew(owner) {
         refreshing ??= (async () => {
             const refreshToken = tokens.refresh();
             try {
-                if (!refreshToken) throw new ApiError("You've been signed out. Sign in again to continue.", { status: 401 });
-                tokens.save(await send("/api/auth/refresh", { method: "POST", body: { refreshToken } }));
-                return tokens.access();
+                if (!refreshToken) throw signedOut();
+                const pair = await send("/api/auth/refresh", { method: "POST", body: { refreshToken } });
+                if (tokens.owner() !== owner) throw signedOut();
+                tokens.save(pair);
+                return pair.accessToken;
             } catch (error) {
                 // Only a clear "no" ends the session. A server that is down or asleep shouldn't sign anyone out.
-                if (!error.isTemporary) endSession();
+                if (!error.isTemporary) endSessionOf(owner);
                 throw error;
             }
         })().finally(() => {
@@ -172,17 +181,19 @@ export function createApi({ baseUrl, onSignedOut }) {
 
     /** A request from a signed-in person. The access token lasts 15 minutes and is replaced without them noticing. */
     async function authed(path, options) {
-        const token = !tokens.access() || tokens.accessHasExpired() ? await renew() : tokens.access();
+        const owner = tokens.owner();
+        const token = !tokens.access() || tokens.accessHasExpired() ? await renew(owner) : tokens.access();
         try {
             return await send(path, { ...options, token });
         } catch (error) {
             if (error.status !== 401 && error.status !== 403) throw error;
         }
-        const fresh = tokens.access() !== token ? tokens.access() : await renew();
+        if (tokens.owner() !== owner) throw signedOut();
+        const fresh = tokens.access() !== token ? tokens.access() : await renew(owner);
         try {
             return await send(path, { ...options, token: fresh });
         } catch (error) {
-            if (error.status === 401) endSession(); // a brand new token was refused, so the account is gone
+            if (error.status === 401) endSessionOf(owner); // a brand new token was refused, so the account is gone
             throw error;
         }
     }

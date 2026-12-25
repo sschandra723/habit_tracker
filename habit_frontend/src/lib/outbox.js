@@ -9,26 +9,29 @@ import { local } from "./storage";
 const RETRY_MS = 15_000;
 
 /**
- * @param storeAs    localStorage key, or null to keep entries only while the page is open
+ * @param storeAs    the name to store them under, or null to keep them only while the page is open
+ * @param storage    where to store them
  * @param send       (entry) => Promise, saves one day
  * @param onRefused  (entry, error) => void, the server said no and trying again won't help
  * @param onChange   (count, stuck) => void, how many days are unsaved, and whether the last try failed
  */
-export function createOutbox({ storeAs, send, onRefused, onChange }) {
-    const entries = new Map(Object.entries((storeAs && local.getJSON(storeAs)) ?? {}));
+export function createOutbox({ storeAs, storage = local, send, onRefused, onChange }) {
+    const entries = new Map(Object.entries((storeAs && storage.getJSON(storeAs)) ?? {}));
     const saved = new Map(); // the same entries once they've been sent, with the time
     let running = false;
     let stuck = false;
     let timer = null;
+    let closed = false;
 
     const changed = () => {
-        if (storeAs && entries.size) local.setJSON(storeAs, Object.fromEntries(entries));
-        else if (storeAs) local.remove(storeAs);
+        if (closed) return; // what's stored by now may be someone else's
+        if (storeAs && entries.size) storage.setJSON(storeAs, Object.fromEntries(entries));
+        else if (storeAs) storage.remove(storeAs);
         onChange(entries.size, stuck);
     };
 
     async function flush() {
-        if (running) return;
+        if (running || closed) return;
         running = true;
         clearTimeout(timer);
         try {
@@ -36,10 +39,12 @@ export function createOutbox({ storeAs, send, onRefused, onChange }) {
                 const [key, entry] = entries.entries().next().value;
                 try {
                     await send(entry);
+                    if (closed) return;
                     saved.set(key, { ...entry, at: Date.now() });
                     if (entries.get(key) === entry) entries.delete(key); // unless it changed in the meantime
                     stuck = false;
                 } catch (error) {
+                    if (closed) return;
                     if (error.isTemporary || error.status === 401) {
                         stuck = true;
                         timer = setTimeout(flush, RETRY_MS);
@@ -79,13 +84,15 @@ export function createOutbox({ storeAs, send, onRefused, onChange }) {
             for (const [key, entry] of entries) if (entry.habitId === habitId) entries.delete(key);
             changed();
         },
-        clear() {
-            entries.clear();
-            stuck = false;
+        /** Stops for good unless it's opened again. Whatever wasn't sent stays stored for next time. */
+        close() {
+            closed = true;
             clearTimeout(timer);
-            changed();
         },
-        stop: () => clearTimeout(timer),
+        open() {
+            closed = false;
+            flush();
+        },
         size: () => entries.size,
     };
 }

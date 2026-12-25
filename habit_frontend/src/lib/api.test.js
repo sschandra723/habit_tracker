@@ -88,6 +88,35 @@ describe("staying signed in", () => {
     });
 });
 
+describe("answers that come too late", () => {
+    const signedInAs = (name) => tokens.save({ accessToken: `x.${btoa(JSON.stringify({ sub: name, iat: 1000, exp: 1900 }))}.x`, refreshToken: `x.${btoa(JSON.stringify({ sub: name }))}.x` });
+
+    it("don't sign someone back in who signed out during a renewal", async () => {
+        signedInAs("asha");
+        serverSays(({ path }) => {
+            if (path !== "/api/auth/refresh") return reply(401);
+            tokens.clear(); // they press "Sign out" just before the answer arrives
+            return reply(200, pair("new"));
+        });
+        await expect(api.me()).rejects.toMatchObject({ status: 401 });
+        expect(tokens.exist()).toBe(false);
+        expect(onSignedOut).not.toHaveBeenCalled();
+    });
+
+    it("don't sign out the next person, or act in their name", async () => {
+        signedInAs("asha");
+        serverSays(() => {
+            tokens.clear();
+            signedInAs("ben");
+            return reply(401);
+        });
+        await expect(api.createHabit({ name: "Asha's habit" })).rejects.toMatchObject({ status: 401 });
+        expect(calls).toHaveLength(1);
+        expect(tokens.owner()).toBe("ben");
+        expect(onSignedOut).not.toHaveBeenCalled();
+    });
+});
+
 describe("problems", () => {
     beforeEach(() => tokens.save(pair("ok")));
 

@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { nextGoalStart, skyOf, suggestConstellation } from "../lib/goals";
 import { createOutbox, withDay } from "../lib/outbox";
+import { accountStorage } from "../lib/accountStorage";
 import { local } from "../lib/storage";
 import { useAuth } from "./auth";
 import { useToast } from "./toasts";
@@ -21,7 +22,7 @@ export function HabitsProvider({ children }) {
     const toast = useToast();
     const today = useToday();
 
-    const [cached] = useState(() => (mode === "account" ? local.getJSON(CACHE) : null));
+    const [cached] = useState(() => (mode === "account" ? accountStorage.getJSON(CACHE) : null));
     const [habits, setHabits] = useState(cached ?? []);
     const [status, setStatus] = useState(cached ? "ready" : "loading"); // loading, ready or failed
     const [problem, setProblem] = useState(null);
@@ -30,7 +31,7 @@ export function HabitsProvider({ children }) {
     const latest = useRef(habits);
     useEffect(() => {
         latest.current = habits;
-        if (mode === "account" && status === "ready") local.setJSON(CACHE, habits);
+        if (mode === "account" && status === "ready") accountStorage.setJSON(CACHE, habits);
     }, [habits, mode, status]);
 
     const patch = useCallback((id, change) => setHabits((all) => all.map((habit) => (habit.id === id ? change(habit) : habit))), []);
@@ -42,6 +43,7 @@ export function HabitsProvider({ children }) {
             // eslint-disable-next-line react-hooks/refs -- `latest` is read when the server answers, not while rendering
             createOutbox({
                 storeAs: mode === "account" ? "unsavedDays" : null,
+                storage: accountStorage,
                 send: ({ habitId, date, kept }) => (kept ? api.keep(habitId, date) : api.undo(habitId, date)),
                 onChange: (count, stuck) => setUnsaved({ count, stuck }),
                 onRefused({ habitId, date, kept }, error) {
@@ -55,13 +57,14 @@ export function HabitsProvider({ children }) {
     );
 
     useEffect(() => {
+        outbox.open();
         const retry = () => document.visibilityState === "visible" && outbox.flush();
         window.addEventListener("online", retry);
         document.addEventListener("visibilitychange", retry);
         return () => {
             window.removeEventListener("online", retry);
             document.removeEventListener("visibilitychange", retry);
-            outbox.stop();
+            outbox.close();
         };
     }, [outbox]);
 

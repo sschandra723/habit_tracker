@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState } from "react";
+import { accountStorage } from "../lib/accountStorage";
 import { createApi } from "../lib/api";
 import { createDemoApi, demo } from "../lib/demo";
-import { local } from "../lib/storage";
 import { tokens } from "../lib/tokens";
 
 const API_URL = (import.meta.env.REACT_APP_API_URL ?? "http://localhost:8080").replace(/\/+$/, "");
@@ -14,7 +14,7 @@ const startingMode = () => (demo.isActive() ? "demo" : tokens.exist() ? "account
 /** Everything saved on this device that belongs to whoever is signed in. */
 const forgetAccount = () => {
     tokens.clear();
-    [USER_KEY, "habits", "unsavedDays"].forEach(local.remove);
+    accountStorage.clear();
 };
 
 /**
@@ -23,7 +23,7 @@ const forgetAccount = () => {
  */
 export function AuthProvider({ children }) {
     const [mode, setMode] = useState(startingMode);
-    const [user, setUser] = useState(() => (startingMode() === "account" ? local.getJSON(USER_KEY) : null));
+    const [user, setUser] = useState(() => (startingMode() === "account" ? accountStorage.getJSON(USER_KEY) : null));
     // Why nobody is signed in: "expired" if the server ended the session, "left" if they signed out
     const [ended, setEnded] = useState(null);
 
@@ -44,7 +44,7 @@ export function AuthProvider({ children }) {
 
     const remember = useCallback((next) => {
         setUser(next);
-        local.setJSON(USER_KEY, next);
+        accountStorage.setJSON(USER_KEY, next);
     }, []);
 
     useEffect(() => {
@@ -62,8 +62,8 @@ export function AuthProvider({ children }) {
         async (request, email) => {
             await request;
             // Someone else's leftovers must never be shown or sent under this account
-            if (local.getJSON(USER_KEY)?.email?.toLowerCase() !== email.toLowerCase()) {
-                [USER_KEY, "habits", "unsavedDays"].forEach(local.remove);
+            if (accountStorage.getJSON(USER_KEY)?.email?.toLowerCase() !== email.toLowerCase()) {
+                accountStorage.clear();
                 setUser(null);
             }
             demo.end();
