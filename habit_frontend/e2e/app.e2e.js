@@ -53,7 +53,8 @@ test("a day that couldn't be saved is kept, and saved later", async ({ page }) =
     await expect(page.getByText(/1 change isn't saved yet/)).toBeVisible();
 
     await page.unroute("**/api/logs/**");
-    await page.getByRole("button", { name: "Try now" }).click();
+    // It also tries by itself, so the button may be gone before it can be pressed
+    await page.getByRole("button", { name: "Try now" }).click({ timeout: 3_000 }).catch(() => {});
     await expect(page.getByText(/isn't saved yet/)).toBeHidden();
     await page.evaluate(() => localStorage.removeItem("habits")); // so what's shown can only come from the server
     await page.reload();
