@@ -5,6 +5,7 @@ export const IDEAS = [
         habits: [
             { name: "Running", description: "Daily running session" },
             { name: "Walking", description: "30-minute walk" },
+            { name: "Push-ups", description: "", target: 50, step: 10 },
             { name: "Cycling", description: "Cycling workout" },
             { name: "Swimming", description: "Swimming session" },
             { name: "Gym workout", description: "Strength training at the gym" },
@@ -21,6 +22,7 @@ export const IDEAS = [
         title: "Mind and learning",
         habits: [
             { name: "Read a book", description: "Read for 20 minutes or more" },
+            { name: "Read pages", description: "", target: 20, unit: "pages", step: 5 },
             { name: "Meditate", description: "10-minute meditation" },
             { name: "Journaling", description: "Write in a journal" },
             { name: "Learn a language", description: "One language lesson" },
@@ -33,7 +35,7 @@ export const IDEAS = [
     {
         title: "Health and wellness",
         habits: [
-            { name: "Drink water", description: "8 glasses of water" },
+            { name: "Drink water", description: "", target: 8, unit: "glasses" },
             { name: "Sleep 8 hours", description: "Lights out on time" },
             { name: "No junk food", description: "Avoid junk food today" },
             { name: "Take vitamins", description: "Take daily vitamins" },

@@ -54,6 +54,15 @@
     border-color: var(--lit);
 }
 
+/* A counted day that wasn't finished */
+.calendar__day--begun {
+    border: 1.5px dashed color-mix(in srgb, var(--lit) 65%, transparent);
+}
+
+.calendar__day--begun.calendar__day--today {
+    border-color: var(--lit);
+}
+
 @media (hover: hover) {
     .calendar__day:not(:disabled):hover {
         background: var(--hover);

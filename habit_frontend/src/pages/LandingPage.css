@@ -326,6 +326,10 @@
 }
 
 @media (min-width: 75rem) {
+    .practical dl {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
     /* Wide enough for one line, so share it out in proportion */
     .range {
         flex-wrap: nowrap;

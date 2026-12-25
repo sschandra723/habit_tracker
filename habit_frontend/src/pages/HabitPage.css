@@ -21,13 +21,6 @@
     }
 }
 
-.habit-page__small {
-    max-width: 30rem;
-    margin-top: 0.35rem;
-    color: var(--ink-soft);
-    font-size: 1rem;
-}
-
 .habit-page__today {
     display: flex;
     align-items: center;
@@ -103,14 +96,13 @@
     font-size: 0.98rem;
 }
 
-.reminder {
-    display: flex;
-    gap: 0.6rem;
-    margin-top: 0.8rem;
-}
-
-.reminder .input {
-    width: 8.5rem;
+.habit-page__paused {
+    max-width: 34rem;
+    margin: 0 0 1.4rem;
+    padding: 0.75rem 1rem 0.7rem;
+    border: 1px solid var(--field-line);
+    border-radius: 12px;
+    font-size: 1rem;
 }
 
 .habit-page__actions {

@@ -1,0 +1,64 @@
+.counter {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.2rem 0.7rem;
+    margin: 0 0 1.5rem -0.65rem;
+}
+
+.counter__words {
+    display: grid;
+    line-height: 1.35;
+}
+
+.counter__words strong {
+    font-size: 1.2rem;
+    font-weight: 580;
+}
+
+.counter__words span {
+    color: var(--ink-soft);
+}
+
+.counter__exact {
+    display: flex;
+    grid-column: 2;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.45rem;
+}
+
+.counter__exact .input {
+    width: 5.2rem;
+    min-height: 2.6rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+}
+
+.counter__exact .input::-webkit-inner-spin-button {
+    display: none;
+}
+
+.counter__step {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border: 1.5px solid var(--field-line);
+    border-radius: 50%;
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+@media (hover: hover) {
+    .counter__step:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: var(--hover);
+    }
+}
+
+.counter__step:disabled {
+    opacity: 0.4;
+    cursor: default;
+}

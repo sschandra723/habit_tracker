@@ -50,6 +50,43 @@
     }
 }
 
+/* For habits that are counted, the ring closes a little with each press */
+@property --share {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
+.mark--counted .mark__star {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-color: color-mix(in srgb, var(--lit) 30%, transparent);
+    color: var(--lit-text);
+    font-size: 0.84rem;
+    font-weight: 640;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition:
+        --share 0.35s ease-out,
+        background-color 0.18s,
+        box-shadow 0.35s,
+        transform 0.18s;
+}
+
+.mark--counted.mark--large .mark__star {
+    font-size: 1.05rem;
+}
+
+.mark--counted .mark__star::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: conic-gradient(var(--lit) calc(var(--share) * 1turn), transparent 0);
+    mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.4px));
+}
+
 @keyframes fill {
     from {
         transform: scale(0.6);

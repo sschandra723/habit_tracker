@@ -6,13 +6,15 @@ import Icon from "../components/Icon";
 import SkyCaption from "../components/SkyCaption";
 import SkyWindow from "../components/SkyWindow";
 import { useTitle } from "../lib/arrival";
-import { addDays, formatDate, shortDate, weekday } from "../lib/dates";
+import { addDays, formatDate, shortDate } from "../lib/dates";
+import { afterPress, isDue, isKept, pauseOn } from "../lib/days";
 import { currentGoal } from "../lib/goals";
 import { currentStreak } from "../lib/streaks";
 import { overheadRA } from "../sky/geometry";
 import { useAuth } from "../state/auth";
 import { useHabits } from "../state/habits";
 import { useKeeping } from "../state/keeping";
+import { useStartAgain } from "../state/starting";
 import "./Dashboard.css";
 
 const DAYS_BACK = 14;
@@ -24,6 +26,7 @@ const NO_GOAL = { name: "Crux", days: 5, lit: 0, formedOn: null, dates: [] };
 export default function Dashboard() {
     const { mode, signOut } = useAuth();
     const { habits, status, unsaved, today, sky: lit, saveNow } = useHabits();
+    const startAgain = useStartAgain();
     const location = useLocation();
     const [back, setBack] = useState(0); // how many days before today are being looked at
     const [focusId, setFocusId] = useState(location.state?.focus ?? null);
@@ -32,25 +35,27 @@ export default function Dashboard() {
     useTitle("Today");
 
     const day = addDays(today, -back);
-    const due = habits.filter((habit) => habit.schedule.includes(weekday(day)));
-    const resting = habits.filter((habit) => !habit.schedule.includes(weekday(day)));
-    const kept = due.filter((habit) => habit.completedDates.includes(day)).length;
+    const due = habits.filter((habit) => isDue(habit, day));
+    const paused = habits.filter((habit) => pauseOn(habit, day));
+    const resting = habits.filter((habit) => !due.includes(habit) && !paused.includes(habit));
+    const kept = due.filter((habit) => isKept(habit, day)).length;
 
     // Worth a mention in the evening, when there's still time to do something about it
     const atRisk =
         back === 0 && new Date().getHours() >= EVENING
-            ? due.filter((habit) => !habit.completedDates.includes(day) && currentStreak(habit.completedDates, habit.schedule, day) >= 3).length
+            ? due.filter((habit) => !isKept(habit, day) && currentStreak(habit, day) >= 3).length
             : 0;
 
-    const focused = habits.find((habit) => habit.id === focusId) ?? due.find((habit) => !habit.completedDates.includes(day)) ?? due[0] ?? habits[0];
+    const focused = habits.find((habit) => habit.id === focusId) ?? due.find((habit) => !isKept(habit, day)) ?? due[0] ?? habits[0];
     const goal = focused ? (currentGoal(focused) ?? NO_GOAL) : null;
     const stars = useMemo(() => Object.fromEntries(Object.values(lit).map((entry) => [entry.name, entry.lit])), [lit]);
     const wide = useMemo(() => ({ ra: overheadRA(), dec: 20, fov: 95 }), []);
 
     const toggle = (habit, button) => {
-        keep(habit, day, !habit.completedDates.includes(day), button);
+        keep(habit, day, afterPress(habit, day), button);
         setFocusId(habit.id);
     };
+
 
     if (finished) return <Celebration {...finished} back="Back to today" onDone={() => setFinished(null)} />;
 
@@ -88,7 +93,7 @@ export default function Dashboard() {
                             {shortDate(day)}
                             {status === "ready" && habits.length > 0 && (
                                 <>
-                                    . <Count due={due.length} kept={kept} back={back} />
+                                    . <Count due={due.length} kept={kept} back={back} paused={paused.length === habits.length} />
                                     {atRisk > 0 && <span> {atRisk === 1 ? "One streak ends" : `${atRisk} streaks end`} at midnight.</span>}
                                 </>
                             )}
@@ -139,6 +144,19 @@ export default function Dashboard() {
                                 <ul className="today__list">{resting.map(row)}</ul>
                             </section>
                         )}
+                        {paused.length > 0 && (
+                            <section>
+                                <header className="today__paused">
+                                    <h2 className="today__rest">Paused</h2>
+                                    {back === 0 && (
+                                        <button type="button" className="link" onClick={() => startAgain(paused)}>
+                                            {paused.length === 1 ? "Start again" : "Start them all again"}
+                                        </button>
+                                    )}
+                                </header>
+                                <ul className="today__list">{paused.map(row)}</ul>
+                            </section>
+                        )}
                         <Link to="/new" className="button today__new" viewTransition>
                             <Icon name="plus" />
                             New habit
@@ -158,8 +176,9 @@ export default function Dashboard() {
     );
 }
 
-function Count({ due, kept, back }) {
+function Count({ due, kept, back, paused }) {
     const when = back === 0 ? "today" : back === 1 ? "yesterday" : "that day";
+    if (paused) return back ? "Everything was paused." : "Everything is paused.";
     if (due === 0) return back ? `Nothing was due ${when}.` : "Nothing due today.";
     if (kept === due) return due === 1 ? `Kept ${when}.` : `All ${due} kept ${when}.`;
     if (kept === 0) return back ? `${due} ${due === 1 ? "was" : "were"} due, none kept.` : `${due} to keep today.`;

@@ -1,0 +1,25 @@
+.reminder {
+    max-width: 30rem;
+}
+
+.reminder__about {
+    margin-top: 0.35rem;
+    color: var(--ink-soft);
+    font-size: 1rem;
+}
+
+.reminder__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: 0.8rem 0;
+}
+
+.reminder__form .input {
+    width: 8.5rem;
+}
+
+.reminder__form + .reminder__about,
+.reminder .field__error {
+    margin-bottom: 0.7rem;
+}

@@ -154,7 +154,7 @@ function MissedDay() {
     const [today] = useState(todayISO);
     const days = useMemo(() => lastDays(10, today), [today]);
     const [kept, setKept] = useState(() => days.filter((_, i) => i !== 5));
-    const streak = currentStreak(kept, EVERY_DAY, today);
+    const streak = currentStreak({ completedDates: kept, schedule: EVERY_DAY }, today);
 
     const toggle = (day) => setKept((now) => (now.includes(day) ? now.filter((d) => d !== day) : [...now, day]));
 
@@ -236,8 +236,10 @@ function Year() {
 
 const FACTS = [
     ["Only the days you choose", "Gym on Monday, Wednesday and Friday? The days between never break your streak."],
+    ["Exams, a trip or a cold?", "Pause one habit or all of them. Your streaks wait until you're back."],
+    ["Eight glasses of water", "Count up to a number. The ring fills a little with each one, and the star lights when it's full."],
+    ["Reminders that reach you", "Get a notification at the time you pick, even when the app is closed, and mark the day right there."],
     ["Forgot to mark it?", "Go back and fill in the day. The star lights just the same."],
-    ["Reminders that reach you", "Add a habit to your phone's own calendar and it reminds you even when the app is closed."],
     ["Yours to take away", "Download every day you've kept as a spreadsheet whenever you like."],
 ];
 

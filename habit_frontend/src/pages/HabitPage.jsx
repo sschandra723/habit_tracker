@@ -3,22 +3,26 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import Calendar from "../components/Calendar";
 import Celebration from "../components/Celebration";
 import ConstellationPicker from "../components/ConstellationPicker";
+import { countingDetails, countingProblem } from "../components/CountPicker";
+import Counter from "../components/Counter";
 import Dialog from "../components/Dialog";
 import HabitFields from "../components/HabitFields";
 import Icon from "../components/Icon";
 import MarkButton from "../components/MarkButton";
 import MiniFigure from "../components/MiniFigure";
+import PauseDialog from "../components/PauseDialog";
+import Reminder from "../components/Reminder";
 import SkyCaption from "../components/SkyCaption";
 import SkyWindow from "../components/SkyWindow";
 import { useTitle } from "../lib/arrival";
-import { addDays, describeSchedule, shortDate, weekday } from "../lib/dates";
-import { download, fileName } from "../lib/download";
+import { addDays, describeSchedule, shortDate } from "../lib/dates";
+import { amountOn, describePause, isDue, isKept, nextPause, pauseOn } from "../lib/days";
 import { currentGoal, goalHistory, suggestConstellation } from "../lib/goals";
-import { buildReminder } from "../lib/reminder";
 import { bestStreak, currentStreak, dueAndKept } from "../lib/streaks";
 import { constellation } from "../sky/constellations";
 import { useHabits } from "../state/habits";
 import { useKeeping } from "../state/keeping";
+import { useStartAgain } from "../state/starting";
 import { useToast } from "../state/toasts";
 import "./HabitPage.css";
 import "./NewHabit.css";
@@ -108,7 +112,7 @@ function Habit({ habit }) {
                         habit={habit}
                         goal={goal}
                         today={today}
-                        onToggle={(day, kept, button) => keep(habit, day, kept, button)}
+                        onKeep={(day, how, button) => keep(habit, day, how, button)}
                         onEdit={() => setEditing(true)}
                         onChoose={() => setParams({ choose: "" }, { replace: true })}
                     />
@@ -120,19 +124,20 @@ function Habit({ habit }) {
 
 // ── Looking at a habit ───────────────────────────────────────────────────
 
-function Overview({ habit, goal, today, onToggle, onEdit, onChoose }) {
+function Overview({ habit, goal, today, onKeep, onEdit, onChoose }) {
     const [deleting, setDeleting] = useState(false);
+    const [pausing, setPausing] = useState(false);
     const kept = habit.completedDates;
     const done = kept.includes(today);
-    const due = habit.schedule.includes(weekday(today));
+    const due = isDue(habit, today);
 
     const facts = useMemo(() => {
         const began = [habit.createdOn, kept[0]].filter(Boolean).sort()[0] ?? today;
         const month = addDays(today, -29);
-        const recent = dueAndKept(kept, habit.schedule, began > month ? began : month, today);
+        const recent = dueAndKept(habit, began > month ? began : month, today);
         return {
-            streak: currentStreak(kept, habit.schedule, today),
-            best: bestStreak(kept, habit.schedule, today),
+            streak: currentStreak(habit, today),
+            best: bestStreak(habit, today),
             recent: recent.due ? Math.round((recent.met / recent.due) * 100) : null,
         };
     }, [habit, kept, today]);
@@ -148,15 +153,19 @@ function Overview({ habit, goal, today, onToggle, onEdit, onChoose }) {
                 {habit.description && `. ${habit.description}`}
             </p>
 
-            <div className="habit-page__today">
-                <MarkButton large kept={done} label={`${habit.name}, ${done ? "kept today" : "not kept yet today"}`} onToggle={(event) => onToggle(today, !done, event.currentTarget)} />
-                <p>
-                    <strong>{done ? "Kept today" : due ? "Not kept yet today" : "Not due today"}</strong>
-                    <span>
-                        {todaysStar(goal, done, today)}
-                    </span>
-                </p>
-            </div>
+            <Paused habit={habit} today={today} />
+
+            {habit.target ? (
+                <Counter key={today} habit={habit} day={today} about={todaysCount(habit, goal, today)} onSet={(how, button) => onKeep(today, how, button)} />
+            ) : (
+                <div className="habit-page__today">
+                    <MarkButton large kept={done} label={`${habit.name}, ${done ? "kept today" : "not kept yet today"}`} onToggle={(event) => onKeep(today, { kept: !done }, event.currentTarget)} />
+                    <p>
+                        <strong>{done ? "Kept today" : due ? "Not kept yet today" : "Not due today"}</strong>
+                        <span>{todaysStar(goal, done, today)}</span>
+                    </p>
+                </div>
+            )}
 
             <dl className="facts">
                 <div>
@@ -177,7 +186,7 @@ function Overview({ habit, goal, today, onToggle, onEdit, onChoose }) {
                 </div>
             </dl>
 
-            <Calendar habit={habit} today={today} onToggle={onToggle} />
+            <Calendar habit={habit} today={today} onToggle={(day, keepIt, button) => onKeep(day, habit.target ? { kept: keepIt, amount: keepIt ? habit.target : 0 } : { kept: keepIt }, button)} />
 
             <section>
                 <h2>Constellations</h2>
@@ -219,13 +228,49 @@ function Overview({ habit, goal, today, onToggle, onEdit, onChoose }) {
                 <button type="button" className="button" onClick={onEdit}>
                     Edit habit
                 </button>
+                <button type="button" className="button" onClick={() => setPausing(true)}>
+                    Pause
+                </button>
                 <button type="button" className="button button--danger" onClick={() => setDeleting(true)}>
                     Delete
                 </button>
             </div>
+            {pausing && <PauseDialog habit={habit} onDone={() => setPausing(false)} />}
             {deleting && <Delete habit={habit} onCancel={() => setDeleting(false)} />}
         </>
     );
+}
+
+/** Says when a habit rests, now or soon, and lets it start again. */
+function Paused({ habit, today }) {
+    const startAgain = useStartAgain();
+    const [busy, setBusy] = useState(false);
+    const now = pauseOn(habit, today);
+    const pause = now ?? nextPause(habit, today);
+    if (!pause) return null;
+
+    const start = async () => {
+        setBusy(true);
+        await startAgain([habit], now ? undefined : "The pause was called off.");
+        setBusy(false);
+    };
+
+    return (
+        <p className="habit-page__paused">
+            {now ? `Paused ${describePause(pause, today)}. Your streak waits.` : `Paused from ${shortDate(pause.from, today)}, ${describePause(pause, today)}.`}{" "}
+            <button type="button" className="link" disabled={busy} onClick={start}>
+                {now ? "Start again today" : "Call it off"}
+            </button>
+        </p>
+    );
+}
+
+/** The same for a habit that's counted. */
+function todaysCount(habit, goal, today) {
+    if (isKept(habit, today)) return todaysStar(goal, true, today);
+    const left = habit.target - amountOn(habit, today);
+    if (goal.formedOn) return `${left.toLocaleString()} to go today`;
+    return `${left.toLocaleString()} to go, and ${constellation(goal.name).stars[goal.lit].name} lights up`;
 }
 
 /** What today did for the constellation, or would do. */
@@ -234,31 +279,6 @@ function todaysStar(goal, done, today) {
     if (goal.formedOn && goal.formedOn !== today) return "It counts towards the next constellation you choose";
     if (done) return goal.formedOn ? `That finished ${goal.name}` : `That lit ${stars[Math.max(0, goal.lit - 1)].name}`;
     return `It lights ${stars[goal.lit].name}`;
-}
-
-function Reminder({ habit }) {
-    const [time, setTime] = useState("20:30");
-    return (
-        <section>
-            <h2>Reminder</h2>
-            <p className="habit-page__small">Adds a repeating event to your own calendar, which will remind you even when this app is closed.</p>
-            <form
-                className="reminder"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    if (time) download(`${fileName(habit.name)}-reminder.ics`, buildReminder(habit, time), "text/calendar;charset=utf-8");
-                }}
-            >
-                <label className="sr-only" htmlFor="reminder-time">
-                    Time
-                </label>
-                <input id="reminder-time" className="input" type="time" required value={time} onChange={(event) => setTime(event.target.value)} />
-                <button type="submit" className="button">
-                    Add to calendar
-                </button>
-            </form>
-        </section>
-    );
 }
 
 function Delete({ habit, onCancel }) {
@@ -298,7 +318,7 @@ function Delete({ habit, onCancel }) {
 
 function Edit({ habit, onDone }) {
     const { update } = useHabits();
-    const [details, setDetails] = useState({ name: habit.name, description: habit.description, schedule: habit.schedule });
+    const [details, setDetails] = useState({ name: habit.name, description: habit.description, schedule: habit.schedule, target: habit.target, unit: habit.unit, step: habit.step });
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
 
@@ -308,9 +328,12 @@ function Edit({ habit, onDone }) {
             setErrors({ name: "Give the habit a name" });
             return;
         }
+        const problem = countingProblem(details);
+        setErrors(problem ? { target: problem } : {});
+        if (problem) return;
         setSaving(true);
         try {
-            await update(habit.id, { ...details, name: details.name.trim(), description: details.description.trim() });
+            await update(habit.id, { ...details, ...countingDetails(details), name: details.name.trim(), description: details.description.trim() });
             onDone();
         } catch (error) {
             setErrors({ ...error.fields, form: error.message });
@@ -323,7 +346,7 @@ function Edit({ habit, onDone }) {
             <h1>Edit habit</h1>
             <form className="form" onSubmit={submit} noValidate>
                 <HabitFields value={details} onChange={setDetails} errors={errors} autoFocus />
-                {errors.form && !errors.name && !errors.description && (
+                {errors.form && !errors.name && !errors.description && !errors.target && (
                     <p className="field__error" role="alert">
                         {errors.form}
                     </p>

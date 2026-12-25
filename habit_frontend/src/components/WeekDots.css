@@ -29,6 +29,13 @@
     border: 1.5px solid var(--lit);
 }
 
+.week__day--begun::before {
+    width: 0.55rem;
+    height: 0.55rem;
+    border: 1.5px solid var(--lit);
+    background: linear-gradient(to top, var(--lit-fill) 45%, transparent 0);
+}
+
 .week__day--missed::before {
     width: 0.25rem;
     height: 0.25rem;

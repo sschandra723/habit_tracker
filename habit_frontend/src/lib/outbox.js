@@ -62,10 +62,11 @@ export function createOutbox({ storeAs, storage = local, send, onRefused, onChan
     }
 
     return {
-        add(habitId, date, kept) {
+        /** @param amount how much was done, only for habits that are counted */
+        add(habitId, date, kept, amount) {
             const key = `${habitId}/${date}`;
             entries.delete(key);
-            entries.set(key, { habitId, date, kept });
+            entries.set(key, amount === undefined ? { habitId, date, kept } : { habitId, date, kept, amount });
             changed();
             flush();
         },
@@ -77,7 +78,7 @@ export function createOutbox({ storeAs, storage = local, send, onRefused, onChan
         applyTo(habits, askedAt) {
             const missed = [...[...saved.values()].filter((entry) => entry.at >= askedAt), ...entries.values()];
             return habits.map((habit) =>
-                missed.filter((entry) => entry.habitId === habit.id).reduce((result, { date, kept }) => withDay(result, date, kept), habit),
+                missed.filter((entry) => entry.habitId === habit.id).reduce((result, { date, kept, amount }) => withDay(result, date, kept, amount), habit),
             );
         },
         forgetHabit(habitId) {
@@ -97,8 +98,13 @@ export function createOutbox({ storeAs, storage = local, send, onRefused, onChan
     };
 }
 
-/** The habit with one day marked or unmarked. */
-export function withDay(habit, date, kept) {
+/** The habit with one day marked or unmarked, or with that much done. */
+export function withDay(habit, date, kept, amount = kept ? habit.target : 0) {
     const rest = habit.completedDates.filter((day) => day !== date);
-    return { ...habit, completedDates: kept ? [...rest, date].sort() : rest };
+    const changed = { ...habit, completedDates: kept ? [...rest, date].sort() : rest };
+    if (!habit.target) return changed;
+    const amounts = { ...habit.amounts };
+    if (amount > 0) amounts[date] = amount;
+    else delete amounts[date];
+    return { ...changed, amounts };
 }

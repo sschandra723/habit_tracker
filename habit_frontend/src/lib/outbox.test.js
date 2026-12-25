@@ -115,6 +115,20 @@ describe("unsaved days", () => {
         expect(localStorage).toHaveLength(0);
     });
 
+    it("carry how much was done for a habit that's counted, and only the last of it", async () => {
+        const request = pending();
+        send.mockReturnValueOnce(request.promise);
+        const box = open();
+        const water = { id: 7, target: 8, completedDates: [], amounts: {} };
+        box.add(7, DAY, false, 1);
+        box.add(7, DAY, false, 2);
+        box.add(7, DAY, false, 3);
+        expect(box.applyTo([water], Date.now())[0].amounts).toEqual({ [DAY]: 3 });
+        request.resolve();
+        await vi.runAllTimersAsync();
+        expect(send.mock.calls.map(([entry]) => entry.amount)).toEqual([1, 3]);
+    });
+
     it("don't hold up the others when one is refused", async () => {
         send.mockRejectedValueOnce(new ApiError("Habit not found", { status: 404 }));
         const box = open();
@@ -131,5 +145,12 @@ describe("withDay", () => {
         expect(withDay(habit, DAY, true).completedDates).toEqual(["2026-12-24", DAY]);
         expect(withDay(withDay(habit, DAY, true), DAY, true).completedDates).toEqual(["2026-12-24", DAY]);
         expect(withDay(habit, "2026-12-24", false).completedDates).toEqual([]);
+    });
+
+    it("keeps count for habits that are counted", () => {
+        const water = { ...habit, target: 8, amounts: { "2026-12-24": 8 } };
+        expect(withDay(water, DAY, false, 3)).toMatchObject({ completedDates: ["2026-12-24"], amounts: { "2026-12-24": 8, [DAY]: 3 } });
+        expect(withDay(water, DAY, true).amounts[DAY]).toBe(8); // marked in the calendar
+        expect(withDay(water, "2026-12-24", false, 0)).toMatchObject({ completedDates: [], amounts: {} });
     });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { amountOn, amountText, describePause, isKept, pauseOn } from "../lib/days";
 import { currentStreak } from "../lib/streaks";
 import MarkButton from "./MarkButton";
 import WeekDots from "./WeekDots";
@@ -8,8 +9,11 @@ import "./HabitRow.css";
 const HOVER_MS = 170; // long enough that passing over a row on the way elsewhere doesn't turn the sky
 
 export default function HabitRow({ habit, goal, day, today, focused, onFocus, onToggle }) {
-    const kept = habit.completedDates.includes(day);
-    const streak = currentStreak(habit.completedDates, habit.schedule, day);
+    const kept = isKept(habit, day);
+    const streak = currentStreak(habit, day);
+    const amount = amountOn(habit, day);
+    const counted = habit.target ? amountText(habit, amount) : null;
+    const pause = pauseOn(habit, day);
 
     const timer = useRef(null);
     useEffect(() => () => clearTimeout(timer.current), []);
@@ -18,18 +22,31 @@ export default function HabitRow({ habit, goal, day, today, focused, onFocus, on
         timer.current = setTimeout(onFocus, HOVER_MS);
     };
 
+    const about = pause
+        ? `Paused ${describePause(pause, today)}`
+        : goal.formedOn
+          ? `${goal.name} is formed. Choose what's next`
+          : `${goal.name}, ${goal.lit} of ${goal.days} stars`;
+
     return (
         <li
-            className={`habit ${focused ? "habit--focused" : ""}`}
+            className={`habit ${focused ? "habit--focused" : ""} ${pause ? "habit--paused" : ""}`}
             onPointerEnter={enter}
             onPointerLeave={() => clearTimeout(timer.current)}
             onFocus={onFocus}
         >
-            <MarkButton kept={kept} label={`${habit.name}, ${kept ? "kept" : "not kept yet"}`} onToggle={(event) => onToggle(event.currentTarget)} />
+            <MarkButton
+                kept={kept}
+                label={`${habit.name}, ${kept ? "kept" : "not kept yet"}${counted ? `, ${counted}` : ""}`}
+                share={habit.target ? amount / habit.target : null}
+                count={amount}
+                onToggle={(event) => onToggle(event.currentTarget)}
+            />
             <Link to={`/habit/${habit.id}`} className="habit__link" viewTransition>
                 <span className="habit__name">{habit.name}</span>
                 <span className="habit__goal">
-                    {goal.formedOn ? `${goal.name} is formed. Choose what's next` : `${goal.name}, ${goal.lit} of ${goal.days} stars`}
+                    {counted && !pause && <span>{counted}. </span>}
+                    <span>{about}</span>
                 </span>
             </Link>
             <span className="habit__past">
