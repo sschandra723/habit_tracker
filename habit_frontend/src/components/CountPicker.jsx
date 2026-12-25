@@ -41,6 +41,7 @@ export default function CountPicker({ value, onChange, error }) {
                         </label>
                         <input
                             id={`${id}-target`}
+                            name="target"
                             className="input"
                             type="number"
                             inputMode="numeric"

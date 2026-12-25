@@ -343,8 +343,4 @@
     }
 }
 
-@media (min-width: 82rem) {
-    .practical dl {
-        grid-template-columns: repeat(4, 1fr);
-    }
-}
+@media (min-width: 82rem) {}

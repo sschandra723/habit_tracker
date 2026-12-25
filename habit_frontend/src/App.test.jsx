@@ -334,6 +334,14 @@ describe("time off", () => {
         await screen.findByText(/^Paused until you start again/);
         expect(server.habits.map((habit) => habit.pauses)).toEqual([[{ from: TODAY, until: null }], undefined]);
 
+        await press("Change the pause");
+        fireEvent.change(await screen.findByLabelText("First day"), { target: { value: "2026-12-26" } });
+        fireEvent.click(screen.getByLabelText("I don't know yet when it ends"));
+        fireEvent.change(screen.getByLabelText("Last day"), { target: { value: "2026-12-20" } });
+        await press("Save");
+        await screen.findByText("The last day can't be before the first");
+        await press("Cancel");
+
         fireEvent.click(screen.getAllByRole("link", { name: "Today" })[0]);
         await screen.findByRole("heading", { name: "Paused" });
         await screen.findByText(/1 to keep today/);

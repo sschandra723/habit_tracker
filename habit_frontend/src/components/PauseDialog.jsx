@@ -1,20 +1,29 @@
 import { useState } from "react";
 import { addDays, shortDate } from "../lib/dates";
+import { pauseOn } from "../lib/days";
 import { useHabits } from "../state/habits";
 import { useToast } from "../state/toasts";
 import Dialog from "./Dialog";
 import "./PauseDialog.css";
 
+/** "is paused until 3 January", for one that has begun, is still to come or is already over. */
+function describe(from, last, today) {
+    const until = last ? `until ${shortDate(last, today)}` : "until you start again";
+    if (from > today) return `will be paused from ${shortDate(from, today)} ${until}`;
+    return last && last < today ? `was paused ${until}` : `is paused ${until}`;
+}
+
 /**
- * Let a habit rest for exams, a trip or an illness.
- * @param habit   the one it was opened from, or null to pause all of them
+ * Let a habit rest for exams, a trip or an illness, or change how long it does.
+ * @param habit  the one it was opened from, or null to pause all of them
  */
 export default function PauseDialog({ habit = null, onDone }) {
     const { habits, today, pause } = useHabits();
     const toast = useToast();
-    const [from, setFrom] = useState(today);
-    const [until, setUntil] = useState(addDays(today, 6));
-    const [openEnded, setOpenEnded] = useState(false);
+    const [current] = useState(() => habit && pauseOn(habit, today));
+    const [from, setFrom] = useState(current?.from ?? today);
+    const [until, setUntil] = useState(current?.until ?? addDays(today, 6));
+    const [openEnded, setOpenEnded] = useState(Boolean(current && !current.until));
     const [all, setAll] = useState(!habit);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
@@ -33,8 +42,7 @@ export default function PauseDialog({ habit = null, onDone }) {
         setError(null);
         try {
             await pause(all ? [] : [habit.id], from, last);
-            const what = all ? "Everything" : habit.name;
-            toast({ message: last ? `${what} is paused until ${shortDate(last, today)}.` : `${what} is paused until you start again.` });
+            toast({ message: `${all ? "Everything" : habit.name} ${describe(from, last, today)}.` });
             onDone();
         } catch (problem) {
             setError(problem.message);
@@ -42,8 +50,11 @@ export default function PauseDialog({ habit = null, onDone }) {
         }
     };
 
+    let title = habit ? `Pause ${habit.name}?` : "Pause everything?";
+    if (current) title = "Change the pause";
+
     return (
-        <Dialog title={habit ? `Pause ${habit.name}?` : "Pause everything?"} confirm={busy ? "Pausing…" : "Pause"} busy={busy} error={error} onConfirm={confirm} onCancel={onDone}>
+        <Dialog title={title} confirm={busy ? "Saving…" : current ? "Save" : "Pause"} busy={busy} error={error} onConfirm={confirm} onCancel={onDone}>
             <p>Days that are paused don't break a streak, and every star stays lit.</p>
             <div className="pause">
                 <div className="field">
@@ -62,7 +73,7 @@ export default function PauseDialog({ habit = null, onDone }) {
                     <input type="checkbox" checked={openEnded} onChange={(event) => setOpenEnded(event.target.checked)} />
                     I don't know yet when it ends
                 </label>
-                {habit && habits.length > 1 && (
+                {habit && !current && habits.length > 1 && (
                     <label className="choice pause__choice">
                         <input type="checkbox" checked={all} onChange={(event) => setAll(event.target.checked)} />
                         Pause all my habits

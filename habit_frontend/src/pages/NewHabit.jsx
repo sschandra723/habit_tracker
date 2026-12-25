@@ -37,7 +37,10 @@ export default function NewHabit() {
         }
         const problem = countingProblem(details);
         setErrors(problem ? { target: problem } : {});
-        if (problem) return;
+        if (problem) {
+            event.currentTarget.elements.target.focus();
+            return;
+        }
         setSaving(true);
         try {
             const habit = await create({ ...details, ...countingDetails(details), name: details.name.trim(), description: details.description.trim(), constellation: goal, startsOn: today });

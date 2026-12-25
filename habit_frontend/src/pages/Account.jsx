@@ -195,7 +195,11 @@ function Password() {
         event.preventDefault();
         const found = { current: current ? undefined : "Enter your current password", next: newPasswordProblem(next) };
         setErrors(found);
-        if (found.current || found.next) return;
+        const wrong = Object.keys(found).find((field) => found[field]);
+        if (wrong) {
+            event.currentTarget.elements[wrong].focus();
+            return;
+        }
         setSaving(true);
         try {
             await changePassword(current, next);

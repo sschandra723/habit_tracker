@@ -77,8 +77,8 @@
     font-weight: 580;
 }
 
+/* Quieter, but not see-through: it still has to be readable */
 .habit--paused .habit__name,
-.habit--paused .habit__past,
-.habit--paused .mark {
-    opacity: 0.62;
+.habit--paused .habit__streak strong {
+    color: var(--ink-soft);
 }

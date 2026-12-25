@@ -90,10 +90,14 @@ export function HabitsProvider({ children }) {
         return { fresh, askedAt };
     }, [api]);
 
+    const shownFrom = useRef(0); // when the list on screen was asked for
+
     const load = useCallback(
         () =>
             ask().then(
                 ({ fresh, askedAt }) => {
+                    if (askedAt < shownFrom.current) return; // it was overtaken by a newer one
+                    shownFrom.current = askedAt;
                     setHabits(outbox.applyTo(fresh, askedAt));
                     setProblem(null);
                     setStatus("ready");

@@ -229,7 +229,7 @@ function Overview({ habit, goal, today, onKeep, onEdit, onChoose }) {
                     Edit habit
                 </button>
                 <button type="button" className="button" onClick={() => setPausing(true)}>
-                    Pause
+                    {pauseOn(habit, today) ? "Change the pause" : "Pause"}
                 </button>
                 <button type="button" className="button button--danger" onClick={() => setDeleting(true)}>
                     Delete
@@ -257,7 +257,7 @@ function Paused({ habit, today }) {
 
     return (
         <p className="habit-page__paused">
-            {now ? `Paused ${describePause(pause, today)}. Your streak waits.` : `Paused from ${shortDate(pause.from, today)}, ${describePause(pause, today)}.`}{" "}
+            {now ? `Paused ${describePause(pause, today)}. Your streak waits.` : `Paused from ${shortDate(pause.from, today)} ${describePause(pause, today)}.`}{" "}
             <button type="button" className="link" disabled={busy} onClick={start}>
                 {now ? "Start again today" : "Call it off"}
             </button>
@@ -330,7 +330,10 @@ function Edit({ habit, onDone }) {
         }
         const problem = countingProblem(details);
         setErrors(problem ? { target: problem } : {});
-        if (problem) return;
+        if (problem) {
+            event.currentTarget.elements.target.focus();
+            return;
+        }
         setSaving(true);
         try {
             await update(habit.id, { ...details, ...countingDetails(details), name: details.name.trim(), description: details.description.trim() });
