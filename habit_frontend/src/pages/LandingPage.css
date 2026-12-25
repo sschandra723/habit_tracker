@@ -207,7 +207,7 @@
 
 .missed__day[aria-pressed="true"] {
     border-color: color-mix(in srgb, var(--lit) 55%, transparent);
-    background: color-mix(in srgb, var(--lit) 20%, transparent);
+    background: color-mix(in srgb, var(--lit-fill) 24%, transparent);
     color: var(--lit-text);
 }
 
