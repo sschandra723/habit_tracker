@@ -41,11 +41,11 @@ async function drawPoster({ name, detail, theme }) {
         background: backgroundFor(theme, 22),
         boost: 1.55,
     });
-    paintBackdrop(g, view, field);
+    paintBackdrop(g, view, field, { pool: shape });
     for (const other of CONSTELLATIONS) if (other !== shape) paintOutline(g, view, other);
     paintConstellation(g, view, shape, { lit: shape.days, focus: true });
 
-    const ground = day ? "233, 238, 243" : "17, 26, 82";
+    const ground = day ? "233, 238, 243" : "11, 14, 23";
     const fade = g.createLinearGradient(0, HEIGHT - 430, 0, HEIGHT - 230);
     fade.addColorStop(0, `rgba(${ground}, 0)`);
     fade.addColorStop(1, `rgba(${ground}, 0.94)`);
@@ -53,12 +53,12 @@ async function drawPoster({ name, detail, theme }) {
     g.fillRect(0, HEIGHT - 430, WIDTH, 430);
 
     g.textBaseline = "alphabetic";
-    g.fillStyle = day ? "#161d42" : "#eff2ff";
+    g.fillStyle = day ? "#161d42" : "#e1e5ee";
     g.font = '400 108px "Kalnia Variable", serif';
     g.fillText(name, MARGIN - 4, HEIGHT - 168);
     g.font = '500 38px "Anek Latin Variable", sans-serif';
     g.fillText(fit(g, detail, WIDTH - 2 * MARGIN), MARGIN, HEIGHT - 106);
-    g.fillStyle = day ? "#4a547d" : "#b7c1f5";
+    g.fillStyle = day ? "#4a547d" : "#9ca6bb";
     g.font = '450 28px "Anek Latin Variable", sans-serif';
     g.fillText("HabitTracker", MARGIN, HEIGHT - 58);
 

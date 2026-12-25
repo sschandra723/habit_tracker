@@ -158,8 +158,9 @@ function paintStars(g, view, stars, detail) {
 /**
  * Everything that only changes when the camera moves.
  * @param detail  from 0 to 1, how much of the faint background to draw
+ * @param pool    a constellation to put some faint light behind
  */
-export function paintBackdrop(g, view, field, detail = 1) {
+export function paintBackdrop(g, view, field, { detail = 1, pool = null } = {}) {
     const sky = g.createLinearGradient(0, 0, 0, view.height);
     sky.addColorStop(0, view.background[0]);
     sky.addColorStop(0.55, view.background[1]);
@@ -167,12 +168,45 @@ export function paintBackdrop(g, view, field, detail = 1) {
     g.fillStyle = sky;
     g.fillRect(0, 0, view.width, view.height);
 
+    if (pool) paintPool(g, view, pool);
     paintGrid(g, view);
     paintSpecks(g, view, field.specks, detail);
     paintStars(g, view, field.stars, detail);
 }
 
+let grain = null;
+
+/** Noise too faint to see. Without it, dark gradients show up as bands on most screens. */
+export function paintGrain(g) {
+    if (!grain) {
+        grain = document.createElement("canvas");
+        grain.width = grain.height = 128;
+        const context = grain.getContext("2d");
+        const noise = context.createImageData(128, 128);
+        noise.data.forEach((_, i, data) => (data[i] = i % 4 === 3 ? Math.random() * 3 : 255)); // up to two steps lighter
+        context.putImageData(noise, 0, 0);
+    }
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0); // one dot of noise for each dot of the screen
+    g.fillStyle = g.createPattern(grain, "repeat");
+    g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+    g.restore();
+}
+
 // ── Constellations ───────────────────────────────────────────────────────
+
+/** A pool of faint light behind the constellation in focus, for depth and to draw the eye there. */
+function paintPool(g, view, shape) {
+    const at = view.palette.pool && project(view, toVector(shape.ra, shape.dec));
+    if (!at) return;
+    const radius = shape.radius * RAD * view.scale * 1.9;
+    const light = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], radius);
+    for (const [stop, strength] of [[0, 1], [0.3, 0.78], [0.6, 0.3], [0.82, 0.07], [1, 0]]) {
+        light.addColorStop(stop, `rgba(${view.palette.pool.join(",")}, ${0.17 * strength})`);
+    }
+    g.fillStyle = light;
+    g.fillRect(at[0] - radius, at[1] - radius, radius * 2, radius * 2);
+}
 
 /** A line between two stars that stops short of both, the way star charts draw them. */
 function strokeBetween(g, a, b, gapA, gapB, until = 1) {
@@ -213,6 +247,13 @@ export function paintConstellation(g, view, shape, { lit, focus = false, now = n
     const size = (i) => radiusOf(view, shape.stars[i].magnitude) * (shape.figure.has(i) ? 1.25 : 0.85) + (shape.figure.has(i) ? 1 : 0.35);
     const visible = (i) => at[i] && isOn(view, at[i]);
 
+    // Up close, every star that counts has to be easy to find, also the faint ones around the figure.
+    // Those get smaller in big constellations, to leave the figure its shape, and where they'd overlap.
+    const largest = 1.3 + 1.1 * view.starScale;
+    const ringOf = (i) => (shape.figure.has(i) ? size(i) * 0.85 + 0.6 : Math.min(largest, Math.max(1.9, shape.stars[i].room * view.scale * 0.36)));
+    // Lighting a star fills its ring, so it never looks smaller than before
+    const litSize = (i) => (focus ? Math.max(size(i), ringOf(i)) : size(i));
+
     const stroke = (lines, style, width) => {
         g.strokeStyle = style;
         g.lineWidth = width;
@@ -231,18 +272,14 @@ export function paintConstellation(g, view, shape, { lit, focus = false, now = n
     );
 
     if (focus) {
-        // Stars still to come are open rings, so they can't be confused with ordinary stars
+        // Stars still to come are hollow, in the colour they'll have, so nobody takes them for ordinary stars
         g.strokeStyle = palette.unlit;
+        g.lineWidth = 1.2;
         for (let i = lit; i < shape.days; i++) {
             if (!visible(i)) continue;
-            const [x, y] = at[i];
-            const radius = shape.figure.has(i) ? size(i) * 0.85 + 0.6 : 1.9;
-            g.globalAlpha = shape.figure.has(i) ? 0.95 : 0.6;
-            g.lineWidth = 1;
-            disc(g, x, y, radius, palette.ring);
+            disc(g, at[i][0], at[i][1], ringOf(i), palette.ring);
             g.stroke();
         }
-        g.globalAlpha = 1;
         if (lit < shape.days && visible(lit)) paintNext(g, view, at[lit], size(lit), now);
     }
 
@@ -251,7 +288,7 @@ export function paintConstellation(g, view, shape, { lit, focus = false, now = n
         const [x, y] = at[i];
         const progress = flare(i);
         if (progress === 0) continue; // its light hasn't arrived yet
-        const radius = size(i);
+        const radius = litSize(i);
         const shimmer = now === null ? 1 : 0.84 + 0.16 * Math.sin(now / 900 + i * 2.4);
         stampGlow(g, palette.litGlow, x, y, radius * (focus ? 5.5 : 4.5), (shape.figure.has(i) ? 0.8 : 0.45) * shimmer);
         disc(g, x, y, radius, palette.lit);

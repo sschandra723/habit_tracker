@@ -206,9 +206,9 @@
 }
 
 .missed__day[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in srgb, var(--accent) 20%, transparent);
+    color: var(--accent);
 }
 
 .missed__result {
@@ -335,7 +335,7 @@
     .range li {
         flex: var(--size) 1 0;
         width: auto;
-        min-width: 0;
+        min-width: min-content; /* the length of its name */
     }
 }
 

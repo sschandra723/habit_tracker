@@ -7,7 +7,7 @@
 import { CONSTELLATIONS, constellation } from "./constellations";
 import { loadField } from "./field";
 import { between, facing, facingPoint, overheadRA, RAD, turnBetween } from "./geometry";
-import { createView, paintBackdrop, paintConstellation, paintMeteor, paintNames, paintOutline, project } from "./paint";
+import { createView, paintBackdrop, paintConstellation, paintGrain, paintMeteor, paintNames, paintOutline, project } from "./paint";
 import { backgroundFor, paletteFor } from "./palette";
 
 const LINE_MS = 420;
@@ -368,7 +368,8 @@ export class SkyEngine {
     /** Everything that stays the same until the camera or the scene changes. */
     paintBehind(g, view, detail) {
         g.setTransform(this.size.density, 0, 0, this.size.density, 0, 0);
-        paintBackdrop(g, view, this.field, detail);
+        const pool = this.scene.focus && constellation(this.scene.focus);
+        paintBackdrop(g, view, this.field, { detail, pool });
         for (const shape of CONSTELLATIONS) if (!this.scene.lit[shape.name] && shape.name !== this.scene.focus) paintOutline(g, view, shape);
         this.names = this.scene.names ? paintNames(g, view, this.scene.lit, this.sides) : [];
     }
@@ -386,7 +387,10 @@ export class SkyEngine {
             this.load = mix(this.load, Math.max((performance.now() - started) / detail, sinceMove - 12), 0.2);
             this.spareIsOld = true;
         } else {
-            if (this.stale || this.spareIsOld) this.paintBehind(this.spareContext, view, 1);
+            if (this.stale || this.spareIsOld) {
+                this.paintBehind(this.spareContext, view, 1);
+                paintGrain(this.spareContext); // only once it stands still, when bands would show
+            }
             this.spareIsOld = false;
             g.setTransform(1, 0, 0, 1, 0, 0);
             g.drawImage(this.spare, 0, 0);
