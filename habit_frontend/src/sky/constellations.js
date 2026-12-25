@@ -36,6 +36,12 @@ function colourOf(index) {
     return "red";
 }
 
+/** How far a star is from its nearest neighbour in the same constellation, in radians. */
+function roomAround(star, stars) {
+    const [x, y, z] = star.vector;
+    return Math.min(...stars.filter((other) => other !== star).map(({ vector: [ox, oy, oz] }) => Math.hypot(x - ox, y - oy, z - oz)));
+}
+
 /** Smallest first. Each has exactly as many stars as it takes days, in the order they light up. */
 export const CONSTELLATIONS = DATA.map((c) => {
     const stars = c.stars.map(([ra, dec, magnitude, index, rank, name, designation]) => ({
@@ -47,6 +53,7 @@ export const CONSTELLATIONS = DATA.map((c) => {
         designation,
         flat: flatten(ra, dec, c.ra, c.dec),
     }));
+    for (const star of stars) star.room = roomAround(star, stars);
     const figure = new Set(c.lines.flat());
     return { ...c, stars, figure, note: NOTES[c.name], month: bestMonth(c.ra) };
 });

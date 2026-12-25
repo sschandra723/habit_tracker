@@ -3,22 +3,23 @@
 
 /* ── Colours and type ──────────────────────────────────────────────────── */
 
-/* Night: lapis and gold. Gold always means something you've lit, or the one thing to do next. */
+/* Night: as dark as the sky, and easy on the eyes. Nothing is pure black or pure white, blue stays
+   muted, and gold always means something you've lit, or the one thing to do next. */
 :root {
-    --bg: #111a52;
-    --bg-clear: rgb(17 26 82 / 0);
-    --raised: #1a2566;
-    --hover: rgb(160 176 255 / 0.09);
-    --line: #303d8d;
-    --field: #0d1546;
-    --field-line: #6f7dce;
-    --ink: #eff2ff;
-    --ink-soft: #b7c1f5;
-    --accent: #f5cb5f;
-    --accent-hover: #ffdb80;
-    --on-accent: #221900;
-    --danger: #ffa593;
-    --shade: rgb(8 12 46 / 0.72);
+    --bg: #0b0e17;
+    --bg-clear: rgb(11 14 23 / 0);
+    --raised: #161b28;
+    --hover: rgb(170 185 225 / 0.07);
+    --line: #262d3e;
+    --field: #080a11;
+    --field-line: #626d87;
+    --ink: #e1e5ee;
+    --ink-soft: #9ca6bb;
+    --accent: #e8c47c;
+    --accent-hover: #f2d598;
+    --on-accent: #1e1707;
+    --danger: #eda08f;
+    --shade: rgb(4 5 9 / 0.74);
     color-scheme: dark;
 
     --display: "Kalnia Variable", "Iowan Old Style", Georgia, serif;
@@ -330,7 +331,7 @@ legend {
     border-color: var(--danger);
 }
 
-/* Drawn here because browsers tint the empty ones badly on blue */
+/* Drawn here because browsers tint the empty ones badly on dark colours */
 input[type="radio"],
 input[type="checkbox"] {
     flex: none;
