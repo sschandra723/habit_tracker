@@ -90,3 +90,36 @@ jobs:
       - name: What the server said
         if: failure()
         run: docker compose logs server
+
+  small:
+    name: On a machine as small as Render's free one
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start the server with a tenth of a processor and 512 MB
+        run: |
+          docker compose up --detach --wait database
+          docker compose create --build server
+          docker update --cpus 0.1 --memory 512m --memory-swap 512m "$(docker compose ps --all --quiet server)"
+          docker compose start server
+          SECONDS=0
+          until curl --fail --silent http://localhost:8080/api/health; do
+            if ((SECONDS > 420)); then echo "Not up after $SECONDS seconds"; exit 1; fi
+            sleep 1
+          done
+          echo "Up after $SECONDS seconds"
+
+      - name: Use it for a while
+        run: |
+          token=$(curl --fail --silent --header "Content-Type: application/json" http://localhost:8080/api/auth/signup \
+            --data '{"name":"Asha","email":"asha@example.com","password":"a-good-password"}' | jq --raw-output .accessToken)
+          for i in $(seq 40); do
+            curl --fail --silent --output /dev/null --header "Authorization: Bearer $token" http://localhost:8080/api/habits
+          done
+          docker stats --no-stream
+          test "$(docker inspect --format '{{.State.Running}} {{.RestartCount}}' "$(docker compose ps --quiet server)")" = "true 0"
+
+      - name: What the server said
+        if: failure()
+        run: docker compose logs server
