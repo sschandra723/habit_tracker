@@ -19,7 +19,7 @@ function layoutOf(name) {
         const around = shape.days > 30 ? 0.8 : 1.5; // stars that aren't on the figure's lines
         layouts.set(name, {
             lines: shape.lines.map(([from, to]) => ({ to, from: place(from), at: place(to) })),
-            stars: shape.stars.map((star, i) => ({ at: place(i), radius: shape.figure.has(i) ? Math.max(1.5, 3.7 - star.magnitude * 0.5) : around })),
+            stars: shape.stars.map((star, i) => ({ at: place(i), inFigure: shape.figure.has(i), radius: shape.figure.has(i) ? Math.max(1.5, 3.7 - star.magnitude * 0.5) : around })),
         });
     }
     return layouts.get(name);
@@ -33,8 +33,8 @@ export default function MiniFigure({ name, lit = 0 }) {
             {lines.map(({ to, from, at }, i) => (
                 <line key={i} className={to < lit ? "is-lit" : ""} x1={from[0]} y1={from[1]} x2={at[0]} y2={at[1]} />
             ))}
-            {stars.map(({ at, radius }, i) => (
-                <circle key={i} className={i < lit ? "is-lit" : ""} cx={at[0]} cy={at[1]} r={radius} />
+            {stars.map(({ at, inFigure, radius }, i) => (
+                <circle key={i} className={i < lit ? "is-lit" : inFigure ? "" : "is-around"} cx={at[0]} cy={at[1]} r={radius} />
             ))}
         </svg>
     );

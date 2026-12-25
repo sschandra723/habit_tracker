@@ -15,9 +15,15 @@
     --field-line: #626d87;
     --ink: #e1e5ee;
     --ink-soft: #9ca6bb;
-    --accent: #e8c47c;
+    --accent: #e8c47c; /* links, choices, focus */
     --accent-hover: #f2d598;
     --on-accent: #1e1707;
+    --lit: #e8c47c; /* days kept and stars lit */
+    --lit-fill: #e8c47c; /* the same for solid shapes */
+    --lit-text: #e8c47c; /* the same for words, which need more contrast */
+    --main: #e8c47c; /* the one button to press next */
+    --main-hover: #f2d598;
+    --on-main: #1e1707;
     --danger: #eda08f;
     --shade: rgb(4 5 9 / 0.74);
     color-scheme: dark;
@@ -25,26 +31,38 @@
     --display: "Kalnia Variable", "Iowan Old Style", Georgia, serif;
     --body: "Anek Latin Variable", "Segoe UI", system-ui, sans-serif;
 
+    /* From the page's colour to nothing, slowing down at both ends so that no edge shows */
+    --fade:
+        var(--bg), color-mix(in srgb, var(--bg) 88%, transparent) 14%, color-mix(in srgb, var(--bg) 64%, transparent) 32%, color-mix(in srgb, var(--bg) 36%, transparent) 52%,
+        color-mix(in srgb, var(--bg) 14%, transparent) 72%, color-mix(in srgb, var(--bg) 3%, transparent) 89%, transparent;
+
     --gutter: clamp(1.25rem, 4vw, 3.25rem);
     --nav: 4.25rem;
 }
 
-/* Day: a photographic plate, with ink in place of light. */
+/* Day: the sky in daylight. Ordinary stars fade away, yours still shine. Gold keeps its meaning,
+   and indigo takes over links and choices, because gold words are hard to read on white. */
 :root[data-theme="day"] {
-    --bg: #e9eef3;
-    --bg-clear: rgb(233 238 243 / 0);
-    --raised: #f8fafc;
-    --hover: rgb(37 52 168 / 0.06);
-    --line: #c1cbdb;
+    --bg: #f7f8fd;
+    --bg-clear: rgb(247 248 253 / 0);
+    --raised: #ffffff;
+    --hover: rgb(70 86 196 / 0.08);
+    --line: #d9ddee;
     --field: #ffffff;
-    --field-line: #78839f;
-    --ink: #161d42;
-    --ink-soft: #4a547d;
-    --accent: #2534a8;
-    --accent-hover: #1a2788;
+    --field-line: #7c85a8;
+    --ink: #1d2349;
+    --ink-soft: #444c74;
+    --accent: #3746bd;
+    --accent-hover: #2a379e;
     --on-accent: #ffffff;
-    --danger: #a5301d;
-    --shade: rgb(214 222 232 / 0.8);
+    --lit: #d67600;
+    --lit-fill: #f0961a;
+    --lit-text: #7f4500;
+    --main: #ffbf4d;
+    --main-hover: #ffb02a;
+    --on-main: #2b1a00;
+    --danger: #b0331f;
+    --shade: rgb(226 230 244 / 0.8);
     color-scheme: light;
 }
 
@@ -196,15 +214,15 @@ h1:focus-visible {
 }
 
 .button--main {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+    border-color: var(--main);
+    background: var(--main);
+    color: var(--on-main);
 }
 
 @media (hover: hover) {
     .button--main:hover {
-        border-color: var(--accent-hover);
-        background: var(--accent-hover);
+        border-color: var(--main-hover);
+        background: var(--main-hover);
     }
 }
 
@@ -414,7 +432,7 @@ input[type="checkbox"]:checked::before {
     position: absolute;
     inset: -4.5rem 0 auto;
     height: 4.5rem;
-    background: linear-gradient(to top, var(--bg), var(--bg-clear));
+    background: linear-gradient(to top, var(--fade));
     pointer-events: none;
 }
 
@@ -432,10 +450,10 @@ input[type="checkbox"]:checked::before {
     }
 
     .split__page::before {
-        inset: 0 -9rem 0 auto;
-        width: 9rem;
+        inset: 0 -13rem 0 auto;
+        width: 13rem;
         height: auto;
-        background: linear-gradient(to right, var(--bg), var(--bg-clear));
+        background: linear-gradient(to right, var(--fade));
     }
 
     .split__sky {

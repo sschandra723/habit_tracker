@@ -6,7 +6,7 @@
     width: 4.5rem;
     height: 4px;
     border-radius: 99px;
-    background: linear-gradient(to right, transparent, var(--accent) 88%, var(--ink));
+    background: linear-gradient(to right, transparent, var(--lit) 88%, var(--ink));
     offset-anchor: 100% 50%;
     offset-rotate: auto;
     pointer-events: none;

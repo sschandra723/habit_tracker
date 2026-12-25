@@ -20,13 +20,13 @@
 .week__day--kept::before {
     width: 0.55rem;
     height: 0.55rem;
-    background: var(--accent);
+    background: var(--lit-fill);
 }
 
 .week__day--open::before {
     width: 0.55rem;
     height: 0.55rem;
-    border: 1.5px solid var(--accent);
+    border: 1.5px solid var(--lit);
 }
 
 .week__day--missed::before {

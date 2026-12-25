@@ -1,9 +1,10 @@
 import { download, fileName } from "../lib/download";
+import { paintClouds } from "./clouds";
 import { CONSTELLATIONS, constellation } from "./constellations";
 import { loadField } from "./field";
 import { facing } from "./geometry";
 import { createView, paintBackdrop, paintConstellation, paintOutline } from "./paint";
-import { backgroundFor, paletteFor } from "./palette";
+import { backgroundFor, paletteFor, sunFor } from "./palette";
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -31,6 +32,7 @@ async function drawPoster({ name, detail, theme }) {
     const g = canvas.getContext("2d");
 
     const day = theme === "day";
+    const hour = day ? 7 : 22; // soon after sunrise, or in the dark
     const view = createView({
         width: WIDTH,
         height: HEIGHT,
@@ -38,14 +40,16 @@ async function drawPoster({ name, detail, theme }) {
         orientation: facing(shape.ra, shape.dec),
         fov: Math.max(12, shape.radius * 2.35),
         palette: paletteFor(theme),
-        background: backgroundFor(theme, 22),
+        background: backgroundFor(theme, hour),
+        sun: sunFor(theme, hour),
         boost: 1.55,
     });
     paintBackdrop(g, view, field, { pool: shape });
+    if (day) paintClouds(g, view);
     for (const other of CONSTELLATIONS) if (other !== shape) paintOutline(g, view, other);
     paintConstellation(g, view, shape, { lit: shape.days, focus: true });
 
-    const ground = day ? "233, 238, 243" : "11, 14, 23";
+    const ground = day ? "247, 248, 253" : "11, 14, 23";
     const fade = g.createLinearGradient(0, HEIGHT - 430, 0, HEIGHT - 230);
     fade.addColorStop(0, `rgba(${ground}, 0)`);
     fade.addColorStop(1, `rgba(${ground}, 0.94)`);
@@ -53,12 +57,12 @@ async function drawPoster({ name, detail, theme }) {
     g.fillRect(0, HEIGHT - 430, WIDTH, 430);
 
     g.textBaseline = "alphabetic";
-    g.fillStyle = day ? "#161d42" : "#e1e5ee";
+    g.fillStyle = day ? "#1d2349" : "#e1e5ee";
     g.font = '400 108px "Kalnia Variable", serif';
     g.fillText(name, MARGIN - 4, HEIGHT - 168);
     g.font = '500 38px "Anek Latin Variable", sans-serif';
     g.fillText(fit(g, detail, WIDTH - 2 * MARGIN), MARGIN, HEIGHT - 106);
-    g.fillStyle = day ? "#4a547d" : "#9ca6bb";
+    g.fillStyle = day ? "#444c74" : "#9ca6bb";
     g.font = '450 28px "Anek Latin Variable", sans-serif';
     g.fillText("HabitTracker", MARGIN, HEIGHT - 58);
 
