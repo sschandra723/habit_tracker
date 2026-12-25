@@ -36,7 +36,7 @@ public class ReminderController {
     /** What a browser needs before it can ask for notifications. Open to anyone: the key is a public one. */
     @GetMapping("/api/reminders/options")
     public Map<String, Object> options() {
-        return Map.of("key", sender.publicKey(), "onTime", alarmClock.isSet());
+        return Map.of("key", sender.publicKey(), "onTime", alarmClock.keepsTime());
     }
 
     @PostMapping("/api/reminders/devices")

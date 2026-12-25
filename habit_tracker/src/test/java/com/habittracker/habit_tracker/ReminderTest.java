@@ -134,6 +134,7 @@ class ReminderTest extends ApiCalls {
         assertEquals(204, allow(asha, address("asha")).status());
         remindAt(asha, read, "20:30");
         assertEquals("20:30", habit(asha, read).get("remindAt").asText());
+        assertEquals("Asia/Kolkata", habit(asha, read).get("remindZone").asText());
 
         reminders.sendDue(inIndia("20:29"));
         assertTrue(RECEIVED.isEmpty(), "too early");

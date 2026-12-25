@@ -40,9 +40,9 @@ public class AlarmClock {
         this.ownUrl = ownUrl;
     }
 
-    /** True if reminders go out on time even when nobody is using the app. */
-    public boolean isSet() {
-        return set;
+    /** True if reminders go out on time even when nobody is using the app: this server never sleeps, or the database wakes it. */
+    public boolean keepsTime() {
+        return ownUrl.isEmpty() || set;
     }
 
     @EventListener(ApplicationReadyEvent.class)

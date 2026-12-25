@@ -164,6 +164,7 @@ public class HabitService {
         dto.setPauses(habit.getPauses().stream().map(pause -> new PauseDTO(pause.getFrom(), pause.getUntil()))
                 .sorted(Comparator.comparing(PauseDTO::from)).toList());
         dto.setRemindAt(habit.getRemindAt() == null ? null : habit.getRemindAt().toString());
+        dto.setRemindZone(habit.getRemindZone());
         return dto;
     }
 }

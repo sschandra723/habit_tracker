@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -37,7 +38,18 @@ class StreakCalculatorTest {
         List<LocalDate> kept = new ArrayList<>();
         example.get("kept").forEach(day -> kept.add(LocalDate.parse(day.asText())));
 
-        assertEquals(example.get("current").asInt(), StreakCalculator.current(kept, day -> Schedule.isDue(day, schedule), today), "current streak");
-        assertEquals(example.get("best").asInt(), StreakCalculator.best(kept, day -> Schedule.isDue(day, schedule), today), "best streak");
+        Predicate<LocalDate> isDue = day -> Schedule.isDue(day, schedule) && !isPaused(day, example.path("pauses"));
+
+        assertEquals(example.get("current").asInt(), StreakCalculator.current(kept, isDue, today), "current streak");
+        assertEquals(example.get("best").asInt(), StreakCalculator.best(kept, isDue, today), "best streak");
+    }
+
+    private static boolean isPaused(LocalDate day, JsonNode pauses) {
+        for (JsonNode pause : pauses) {
+            boolean begun = !day.isBefore(LocalDate.parse(pause.get("from").asText()));
+            boolean over = !pause.get("until").isNull() && day.isAfter(LocalDate.parse(pause.get("until").asText()));
+            if (begun && !over) return true;
+        }
+        return false;
     }
 }

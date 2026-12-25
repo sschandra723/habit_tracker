@@ -50,6 +50,7 @@ public class HabitDTO {
     private Map<LocalDate, Integer> amounts;
     private List<PauseDTO> pauses;
     private String remindAt;
+    private String remindZone;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -98,4 +99,7 @@ public class HabitDTO {
 
     public String getRemindAt() { return remindAt; }
     public void setRemindAt(String remindAt) { this.remindAt = remindAt; }
+
+    public String getRemindZone() { return remindZone; }
+    public void setRemindZone(String remindZone) { this.remindZone = remindZone; }
 }
