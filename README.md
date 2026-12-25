@@ -23,7 +23,7 @@ Pick a habit and a constellation. Each day you keep the habit, one of its real s
 
 ![The app on three phones: today, a habit's calendar, and a constellation that has just been finished](docs/phone.webp)
 
-The day theme looks like the glass plates astronomers used to photograph the sky on: black stars, pale ground.
+The day theme is the same sky in daylight. Ordinary stars fade to a glint, the ones you've lit keep shining, and the light moves from sunrise to evening with your clock.
 
 ![A habit's page in the day theme](docs/habit-day.webp)
 

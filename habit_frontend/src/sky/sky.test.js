@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONSTELLATIONS, describeStar, TOTAL_STARS } from "./constellations";
 import { axes, between, dot, facing, facingPoint, overheadRA, toVector, turnBetween } from "./geometry";
+import { backgroundFor, sunFor } from "./palette";
 
 describe("the constellations", () => {
     it("have one star for each day, and the server agrees on how many", () => {
@@ -51,6 +52,38 @@ describe("the camera", () => {
         const total = turnBetween(from, to);
         expect(turnBetween(from, between(from, to, 0.5))).toBeLessThan(total);
         expect(turnBetween(between(from, to, 1), to)).toBeCloseTo(0, 3);
+    });
+});
+
+describe("the light", () => {
+    const css = readFileSync("src/styles/base.css", "utf8");
+    const softText = {
+        night: css.match(/:root \{.*?--ink-soft: (#\w{6})/s)[1],
+        day: css.match(/data-theme="day"\] \{.*?--ink-soft: (#\w{6})/s)[1],
+    };
+    const quarters = Array.from({ length: 96 }, (_, i) => i / 4);
+
+    const channels = (colour) => (colour.startsWith("#") ? [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16)) : colour.match(/\d+/g).map(Number));
+    const brightness = (colour) => {
+        const [r, g, b] = channels(colour).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a, b) => (Math.max(brightness(a), brightness(b)) + 0.05) / (Math.min(brightness(a), brightness(b)) + 0.05);
+
+    it.each(["night", "day"])("leaves words readable on the %s sky at any hour", (theme) => {
+        for (const hour of quarters) for (const colour of backgroundFor(theme, hour)) expect(contrast(softText[theme], colour)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("stays dark all day in the night theme", () => {
+        for (const hour of quarters) for (const colour of backgroundFor("night", hour)) expect(brightness(colour)).toBeLessThan(0.03);
+    });
+
+    it("has a sun by day, and only in the day theme", () => {
+        expect(sunFor("day", 12)).toMatchObject({ strength: 1 });
+        expect(sunFor("day", 12).y).toBeLessThan(0.15);
+        expect(sunFor("day", 6).gold).toBeGreaterThan(0.7);
+        expect(sunFor("day", 23)).toBeNull();
+        expect(sunFor("night", 12)).toBeNull();
     });
 });
 

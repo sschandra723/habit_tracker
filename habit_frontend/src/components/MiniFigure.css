@@ -13,14 +13,19 @@
     fill: var(--ink-soft);
 }
 
+/* Fainter, so that the figure keeps its shape among a hundred other stars */
+.figure .is-around {
+    opacity: 0.6;
+}
+
 .figure .is-lit {
     opacity: 1;
 }
 
 .figure line.is-lit {
-    stroke: var(--accent);
+    stroke: var(--lit);
 }
 
 .figure circle.is-lit {
-    fill: var(--accent);
+    fill: var(--lit-fill);
 }

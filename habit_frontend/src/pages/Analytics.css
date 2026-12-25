@@ -92,7 +92,7 @@
 .bars__bar {
     width: 22px;
     border-radius: 4px 4px 0 0;
-    background: var(--accent);
+    background: var(--lit-fill);
     transition: height 0.35s ease-out;
 }
 
@@ -142,7 +142,7 @@
 
 .weeks {
     width: 7.4rem;
-    fill: var(--accent);
+    fill: var(--lit-fill);
 }
 
 .weeks line {

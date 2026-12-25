@@ -10,15 +10,18 @@ const TAU = Math.PI * 2;
 /**
  * @param frame  the part of the canvas the camera is centred on: { x, y, width, height }
  * @param fov    degrees of sky across the shorter side of that frame
+ * @param sun    where it stands, from sunFor()
  * @param boost  makes stars bigger, for pictures that will be looked at small
  */
-export function createView({ width, height, frame, orientation, fov, palette, background, boost = 1 }) {
+export function createView({ width, height, frame, orientation, fov, palette, background, sun = null, boost = 1 }) {
     const [right, up, forward] = axes(orientation);
     return {
         width,
         height,
+        frame,
         palette,
         background,
+        sun,
         fov,
         right,
         up,
@@ -155,6 +158,33 @@ function paintStars(g, view, stars, detail) {
     g.globalAlpha = 1;
 }
 
+const GLINTING = 26; // how many of the brightest stars on screen take part
+
+/** Now and then one of the bright stars glints, each in its own time. */
+export function paintGlints(g, view, stars, now) {
+    g.lineWidth = 0.9;
+    for (let i = 0, found = 0; i < stars.length && found < GLINTING; i++) {
+        const at = project(view, stars[i].vector);
+        if (!at || !isOn(view, at, 0)) continue;
+        found++;
+        const strength = (Math.sin(now / (700 + (i % 9) * 130) + i * 2.4) - 0.72) / 0.28;
+        if (strength <= 0) continue;
+        const [x, y] = at;
+        const radius = Math.max(1.2, radiusOf(view, stars[i].magnitude));
+        stampGlow(g, view.palette.glow, x, y, radius * (4 + 3 * strength), 0.55 * strength);
+        g.strokeStyle = view.palette.tints[stars[i].tint];
+        g.globalAlpha = 0.75 * strength;
+        const reach = radius * (1.6 + 3 * strength);
+        g.beginPath();
+        g.moveTo(x - reach, y);
+        g.lineTo(x + reach, y);
+        g.moveTo(x, y - reach);
+        g.lineTo(x, y + reach);
+        g.stroke();
+    }
+    g.globalAlpha = 1;
+}
+
 /**
  * Everything that only changes when the camera moves.
  * @param detail  from 0 to 1, how much of the faint background to draw
@@ -168,6 +198,7 @@ export function paintBackdrop(g, view, field, { detail = 1, pool = null } = {}) 
     g.fillStyle = sky;
     g.fillRect(0, 0, view.width, view.height);
 
+    if (view.sun) paintSun(g, view);
     if (pool) paintPool(g, view, pool);
     paintGrid(g, view);
     paintSpecks(g, view, field.specks, detail);
@@ -195,14 +226,29 @@ export function paintGrain(g) {
 
 // ── Constellations ───────────────────────────────────────────────────────
 
+/** The sun itself is out of sight behind the haze; this is the light it spreads. */
+function paintSun(g, { width, height, frame, sun }) {
+    const x = frame.x + frame.width * sun.x;
+    const y = height * sun.y;
+    const radius = Math.max(width, height) * 0.62;
+    const colour = `255, ${Math.round(252 - 46 * sun.gold)}, ${Math.round(247 - 104 * sun.gold)}`;
+    const light = g.createRadialGradient(x, y, 0, x, y, radius);
+    for (const [stop, strength] of [[0, 0.95], [0.07, 0.72], [0.2, 0.34], [0.45, 0.09], [1, 0]]) {
+        light.addColorStop(stop, `rgba(${colour}, ${strength * sun.strength})`);
+    }
+    g.fillStyle = light;
+    g.fillRect(0, 0, width, height);
+}
+
 /** A pool of faint light behind the constellation in focus, for depth and to draw the eye there. */
 function paintPool(g, view, shape) {
-    const at = view.palette.pool && project(view, toVector(shape.ra, shape.dec));
+    const at = project(view, toVector(shape.ra, shape.dec));
     if (!at) return;
+    const { pool, poolStrength } = view.palette;
     const radius = shape.radius * RAD * view.scale * 1.9;
     const light = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], radius);
     for (const [stop, strength] of [[0, 1], [0.3, 0.78], [0.6, 0.3], [0.82, 0.07], [1, 0]]) {
-        light.addColorStop(stop, `rgba(${view.palette.pool.join(",")}, ${0.17 * strength})`);
+        light.addColorStop(stop, `rgba(${pool}, ${poolStrength * strength})`);
     }
     g.fillStyle = light;
     g.fillRect(at[0] - radius, at[1] - radius, radius * 2, radius * 2);
@@ -283,14 +329,18 @@ export function paintConstellation(g, view, shape, { lit, focus = false, now = n
         if (lit < shape.days && visible(lit)) paintNext(g, view, at[lit], size(lit), now);
     }
 
+    // Everything soft first, so that where stars are close together none of them covers another
+    const shining = [];
     for (let i = 0; i < Math.min(lit, shape.days); i++) {
-        if (!visible(i)) continue;
-        const [x, y] = at[i];
         const progress = flare(i);
-        if (progress === 0) continue; // its light hasn't arrived yet
-        const radius = litSize(i);
+        if (!visible(i) || progress === 0) continue; // out of sight, or its light hasn't arrived yet
+        const star = { x: at[i][0], y: at[i][1], radius: litSize(i), progress };
+        shining.push(star);
         const shimmer = now === null ? 1 : 0.84 + 0.16 * Math.sin(now / 900 + i * 2.4);
-        stampGlow(g, palette.litGlow, x, y, radius * (focus ? 5.5 : 4.5), (shape.figure.has(i) ? 0.8 : 0.45) * shimmer);
+        stampGlow(g, palette.litGlow, star.x, star.y, star.radius * (focus ? 5.5 : 4.5), (shape.figure.has(i) ? 0.8 : 0.45) * shimmer);
+    }
+    if (palette.halo) for (const { x, y, radius } of shining) disc(g, x, y, radius + (focus ? 1.5 : 1), palette.halo);
+    for (const { x, y, radius, progress } of shining) {
         disc(g, x, y, radius, palette.lit);
         if (focus) disc(g, x, y, radius * 0.45, palette.litCore);
         if (progress !== null) paintFlare(g, view, x, y, progress);
@@ -396,7 +446,7 @@ export function paintNames(g, view, lit, sides) {
 
         sides.set(shape.name, spot.side);
         placed.push(spot.box);
-        g.fillStyle = count === shape.days ? view.palette.lit : count ? view.palette.label : view.palette.otherLabel;
+        g.fillStyle = count === shape.days ? view.palette.litLabel : count ? view.palette.label : view.palette.otherLabel;
         g.fillText(shape.name, spot.cx, spot.y0);
     }
     return placed;

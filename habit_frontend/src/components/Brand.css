@@ -11,8 +11,8 @@
 .brand svg {
     width: 2.1rem;
     overflow: visible;
-    fill: var(--accent);
-    stroke: var(--accent);
+    fill: var(--lit-fill);
+    stroke: var(--lit);
 }
 
 .brand line {

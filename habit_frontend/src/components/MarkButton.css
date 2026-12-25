@@ -20,7 +20,7 @@
 .mark__star {
     width: var(--size);
     height: var(--size);
-    border: 2px solid var(--accent);
+    border: 2px solid var(--lit);
     border-radius: 50%;
     transition:
         background-color 0.18s,
@@ -30,7 +30,7 @@
 
 @media (hover: hover) {
     .mark:hover .mark__star {
-        background: color-mix(in srgb, var(--accent) 22%, transparent);
+        background: color-mix(in srgb, var(--lit) 22%, transparent);
     }
 }
 
@@ -39,18 +39,14 @@
 }
 
 .mark[aria-pressed="true"] .mark__star {
-    background: var(--accent);
-    box-shadow: 0 0 1.4rem 0.1rem color-mix(in srgb, var(--accent) 45%, transparent);
+    background: var(--main);
+    box-shadow: 0 0 1.4rem 0.1rem color-mix(in srgb, var(--main) 45%, transparent);
     animation: fill 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-
-:root[data-theme="day"] .mark[aria-pressed="true"] .mark__star {
-    box-shadow: none;
 }
 
 @media (hover: hover) {
     .mark[aria-pressed="true"]:hover .mark__star {
-        background: var(--accent-hover);
+        background: var(--main-hover);
     }
 }
 

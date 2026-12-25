@@ -25,7 +25,7 @@
 }
 
 .is-kept {
-    fill: var(--accent);
+    fill: var(--lit-fill);
 }
 
 .is-missed {

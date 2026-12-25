@@ -51,7 +51,7 @@
 }
 
 .calendar__day--today {
-    border-color: var(--accent);
+    border-color: var(--lit);
 }
 
 @media (hover: hover) {
@@ -63,16 +63,16 @@
 
 /* Outlined rather than solid, because a full month of bright discs is hard on the eyes */
 .calendar__day[aria-pressed="true"] {
-    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-    background: color-mix(in srgb, var(--accent) 20%, transparent);
-    color: var(--accent);
+    border-color: color-mix(in srgb, var(--lit) 55%, transparent);
+    background: color-mix(in srgb, var(--lit) 20%, transparent);
+    color: var(--lit-text);
     font-weight: 620;
 }
 
 @media (hover: hover) {
     .calendar__day[aria-pressed="true"]:hover {
-        border-color: var(--accent);
-        background: color-mix(in srgb, var(--accent) 30%, transparent);
+        border-color: var(--lit);
+        background: color-mix(in srgb, var(--lit) 30%, transparent);
     }
 }
 

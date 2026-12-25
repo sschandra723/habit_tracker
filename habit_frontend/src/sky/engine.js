@@ -4,11 +4,12 @@
 // sky that is only shimmering costs almost nothing. While the camera moves every frame is new, so
 // they go straight onto the screen, and a slow device leaves out the faintest until it stops.
 
+import { paintClouds } from "./clouds";
 import { CONSTELLATIONS, constellation } from "./constellations";
 import { loadField } from "./field";
 import { between, facing, facingPoint, overheadRA, RAD, turnBetween } from "./geometry";
-import { createView, paintBackdrop, paintConstellation, paintGrain, paintMeteor, paintNames, paintOutline, project } from "./paint";
-import { backgroundFor, paletteFor } from "./palette";
+import { createView, paintBackdrop, paintConstellation, paintGlints, paintGrain, paintMeteor, paintNames, paintOutline, project } from "./paint";
+import { backgroundFor, paletteFor, sunFor } from "./palette";
 
 const LINE_MS = 420;
 const FLARE_MS = 950;
@@ -16,6 +17,7 @@ const RETRACE_MS = 2600;
 const METEOR_MS = 1100;
 const SHIMMER_FRAME_MS = 70;
 const MOVING_MS = 250; // two new pictures within this time mean the camera is moving, even on a slow device
+const LATE_MS = 45; // if the frame after painting a still sky keeps being this late, the clouds stop drifting
 const EASY_MS = 7; // more work than this per frame, and the faintest stars are left out while it moves
 const ZOOM = { closest: 15, widest: 130 }; // degrees of sky
 
@@ -49,6 +51,11 @@ export class SkyEngine {
         this.dirty = true; // something small changed, so the screen needs painting
         this.movedAt = 0;
         this.load = 0; // roughly how hard a moving frame is for this device, in ms
+        this.drift = 0; // how long the clouds have been drifting, in ms
+        this.cloudsRest = false; // set on devices that can't keep up with drifting clouds
+        this.wait = 0; // roughly how long after painting a still sky the next frame comes, in ms
+        this.paintedStill = false; // the last tick did that
+        this.lastTick = 0;
         this.sides = new Map(); // which side of its figure each name is on
         this.names = []; // and where on screen that is
         this.lastPaint = 0;
@@ -307,13 +314,15 @@ export class SkyEngine {
 
     viewFrom({ orientation, fov, frame }) {
         const now = new Date();
+        const hour = now.getHours() + now.getMinutes() / 60;
         return createView({
             ...this.size,
             frame,
             fov,
             orientation,
             palette: paletteFor(this.theme),
-            background: backgroundFor(this.theme, now.getHours() + now.getMinutes() / 60),
+            background: backgroundFor(this.theme, hour),
+            sun: sunFor(this.theme, hour),
         });
     }
 
@@ -327,6 +336,24 @@ export class SkyEngine {
             if (Math.abs(dec) < 75 && !this.flight) view.orientation = leaning;
         }
         return this.viewFrom(view);
+    }
+
+    /** Move the clouds on, or let them rest for good if this device turns out to have trouble with them. */
+    driftClouds(now) {
+        const elapsed = now - this.lastTick;
+        this.lastTick = now;
+        if (this.paintedStill && elapsed < 500) this.wait = mix(this.wait, elapsed, 0.06);
+        this.paintedStill = false;
+        if (this.still || this.cloudsRest) return;
+        this.drift += Math.min(elapsed, 100);
+        if (this.wait > LATE_MS) {
+            this.cloudsRest = true;
+            this.spareIsOld = true; // from now on they're part of it
+        }
+    }
+
+    paintClouds(g, view) {
+        if (view.palette.clouds) paintClouds(g, view, { turn: facingPoint(this.camera.orientation).ra / 360, drift: this.drift });
     }
 
     wake() {
@@ -354,6 +381,8 @@ export class SkyEngine {
         }
         this.effects = this.effects.filter((effect) => effect.end > now);
 
+        this.driftClouds(now);
+
         const changing = this.stale || this.effects.length > 0;
         if (this.size && this.frame && (changing || this.dirty || now - this.lastPaint > SHIMMER_FRAME_MS)) {
             this.paint(now);
@@ -378,8 +407,9 @@ export class SkyEngine {
         const g = this.context;
         const view = this.currentView();
         const sinceMove = now - this.movedAt;
+        const moving = this.stale && sinceMove < MOVING_MS;
 
-        if (this.stale && sinceMove < MOVING_MS) {
+        if (moving) {
             const started = performance.now();
             const detail = this.load > EASY_MS ? clamp(EASY_MS / this.load, 0.15, 1) : 1;
             this.paintBehind(g, view, detail);
@@ -389,9 +419,11 @@ export class SkyEngine {
         } else {
             if (this.stale || this.spareIsOld) {
                 this.paintBehind(this.spareContext, view, 1);
+                if (this.cloudsRest) this.paintClouds(this.spareContext, view);
                 paintGrain(this.spareContext); // only once it stands still, when bands would show
             }
             this.spareIsOld = false;
+            this.paintedStill = true;
             g.setTransform(1, 0, 0, 1, 0, 0);
             g.drawImage(this.spare, 0, 0);
             g.setTransform(this.size.density, 0, 0, this.size.density, 0, 0);
@@ -400,6 +432,8 @@ export class SkyEngine {
         this.stale = false;
 
         const clock = this.still ? null : now;
+        if (clock !== null) paintGlints(g, view, this.field.stars, clock);
+        if (moving || !this.cloudsRest) this.paintClouds(g, view);
         for (const shape of CONSTELLATIONS) {
             const lit = this.scene.lit[shape.name] ?? 0;
             const focus = shape.name === this.scene.focus;
