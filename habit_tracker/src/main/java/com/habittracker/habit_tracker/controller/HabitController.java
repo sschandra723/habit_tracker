@@ -1,14 +1,23 @@
 package com.habittracker.habit_tracker.controller;
 
+import com.habittracker.habit_tracker.dto.GoalDTO;
 import com.habittracker.habit_tracker.dto.HabitDTO;
 import com.habittracker.habit_tracker.service.HabitService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/habits")
@@ -20,46 +29,30 @@ public class HabitController {
         this.habitService = habitService;
     }
 
-    // POST /api/habits
-    @PostMapping
-    public ResponseEntity<HabitDTO> createHabit(@Valid @RequestBody HabitDTO dto,
-                                                Authentication auth) {
-        if (auth == null) throw new RuntimeException("User not authenticated");
-        return ResponseEntity.ok(habitService.createHabit(dto, auth.getName()));
-    }
-
-    // GET /api/habits
     @GetMapping
-    public ResponseEntity<List<HabitDTO>> getMyHabits(Authentication auth) {
-        if (auth == null) throw new RuntimeException("User not authenticated");
-        return ResponseEntity.ok(habitService.getHabitsForUser(auth.getName()));
+    public List<HabitDTO> getMyHabits(Authentication auth) {
+        return habitService.getHabitsForUser(auth.getName());
     }
 
-    // PUT /api/habits/{id}
+    @PostMapping
+    public HabitDTO createHabit(@Valid @RequestBody HabitDTO dto, Authentication auth) {
+        return habitService.createHabit(dto, auth.getName());
+    }
+
     @PutMapping("/{id}")
-    public ResponseEntity<HabitDTO> updateHabit(@PathVariable Long id,
-                                                @Valid @RequestBody HabitDTO dto,
-                                                Authentication auth) {
-        return ResponseEntity.ok(habitService.updateHabit(id, dto, auth.getName()));
+    public HabitDTO updateHabit(@PathVariable Long id, @Valid @RequestBody HabitDTO dto, Authentication auth) {
+        return habitService.updateHabit(id, dto, auth.getName());
     }
 
-    // PATCH /api/habits/{id}/constellation  body: { "constellation": "Orion" }
+    /** Body: { "constellation": "Orion", "startedOn": "2026-12-25" } */
     @PatchMapping("/{id}/constellation")
-    public ResponseEntity<HabitDTO> setConstellation(@PathVariable Long id,
-                                                     @RequestBody Map<String, String> body,
-                                                     Authentication auth) {
-        String name = body.get("constellation");
-        if (name == null || name.isBlank()) {
-            throw new RuntimeException("constellation name is required");
-        }
-        return ResponseEntity.ok(habitService.setConstellation(id, name, auth.getName()));
+    public HabitDTO setConstellation(@PathVariable Long id, @Valid @RequestBody GoalDTO goal, Authentication auth) {
+        return habitService.setConstellation(id, goal, auth.getName());
     }
 
-    // DELETE /api/habits/{id}
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteHabit(@PathVariable Long id,
-                                            Authentication auth) {
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteHabit(@PathVariable Long id, Authentication auth) {
         habitService.deleteHabit(id, auth.getName());
-        return ResponseEntity.noContent().build();
     }
 }

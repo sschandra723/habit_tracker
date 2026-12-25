@@ -1,0 +1,214 @@
+@import "./NewHabit.css"; /* chips */
+
+.insights {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 5rem var(--gutter) 7.5rem;
+    background: var(--bg);
+    view-transition-name: page;
+}
+
+.insights > * {
+    max-width: 74rem;
+}
+
+.insights > section {
+    margin-top: 1.9rem;
+}
+
+.insights h2 {
+    margin-bottom: 0.7rem;
+}
+
+.insights__empty {
+    margin: 0.8rem 0 1.5rem;
+    color: var(--ink-soft);
+}
+
+.insights__empty,
+.insights__soft {
+    max-width: 34rem;
+}
+
+.insights__soft {
+    color: var(--ink-soft);
+}
+
+.insights__range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 2.6rem;
+    padding-top: 1.9rem;
+    border-top: 1px solid var(--line);
+}
+
+.insights__range h2 {
+    margin: 0 0.6rem 0 0;
+}
+
+.insights__pair {
+    display: grid;
+    gap: 2.2rem;
+    margin-top: 1.9rem;
+}
+
+.insights__hero {
+    font-size: 4.75rem;
+    font-weight: 560;
+    letter-spacing: -0.035em;
+    line-height: 1;
+}
+
+/* Bars start from one line, and each says its own value */
+.bars {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    max-width: 30rem;
+}
+
+.bars li {
+    display: grid;
+    justify-items: center;
+}
+
+.bars__value {
+    font-size: 0.98rem;
+    font-weight: 540;
+}
+
+.bars__slot {
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    width: 100%;
+    height: 8rem;
+    padding-top: 0.2rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.bars__bar {
+    width: 22px;
+    border-radius: 4px 4px 0 0;
+    background: var(--accent);
+    transition: height 0.35s ease-out;
+}
+
+.bars__name {
+    padding-top: 0.35rem;
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+}
+
+.habits-table,
+.months table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.habits-table th,
+.habits-table td,
+.months th,
+.months td {
+    padding: 0.7rem 1rem 0.65rem 0;
+    border-bottom: 1px solid var(--line);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+
+.habits-table thead th,
+.months thead th {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+}
+
+.habits-table tbody th {
+    font-weight: 580;
+}
+
+.habits-table a {
+    text-decoration-color: var(--field-line);
+    text-underline-offset: 0.25em;
+}
+
+@media (hover: hover) {
+    .habits-table a:hover {
+        text-decoration-color: var(--accent);
+    }
+}
+
+.weeks {
+    width: 7.4rem;
+    fill: var(--accent);
+}
+
+.weeks line {
+    stroke: var(--line);
+}
+
+.months {
+    margin-top: 1rem;
+}
+
+.months summary {
+    width: fit-content;
+    color: var(--accent);
+    font-weight: 540;
+    cursor: pointer;
+}
+
+.months table {
+    max-width: 32rem;
+    margin-top: 0.4rem;
+}
+
+@media (min-width: 48rem) {
+    .insights__pair {
+        grid-template-columns: 2fr 3fr;
+        gap: 3rem;
+    }
+}
+
+@media (min-width: 60rem) {
+    .insights {
+        padding-top: calc(var(--nav) + 2.25rem);
+        padding-bottom: 5rem;
+    }
+}
+
+/* On a small screen each habit becomes a short list of its own */
+@media (max-width: 47.99rem) {
+    .habits-table thead {
+        position: absolute;
+        clip-path: inset(50%);
+    }
+
+    .habits-table tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem 1rem;
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .habits-table tbody th {
+        grid-column: 1 / -1;
+        font-size: 1.15rem;
+    }
+
+    .habits-table th,
+    .habits-table td {
+        padding: 0;
+        border: 0;
+    }
+
+    .habits-table td::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--ink-soft);
+        font-size: 0.95rem;
+    }
+}

@@ -1,0 +1,23 @@
+/* While the theme changes, the whole page is one picture instead of a page over a sky */
+.theme-change * {
+    view-transition-name: none !important;
+}
+
+.theme-change::view-transition-old(root) {
+    display: block;
+    animation: none;
+}
+
+.theme-change::view-transition-new(root) {
+    animation: 0.65s cubic-bezier(0.5, 0, 0.2, 1) both spread;
+}
+
+@keyframes spread {
+    from {
+        clip-path: circle(0 at var(--from-x) var(--from-y));
+    }
+
+    to {
+        clip-path: circle(var(--reach) at var(--from-x) var(--from-y));
+    }
+}

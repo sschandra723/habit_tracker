@@ -1,0 +1,25 @@
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.15rem;
+    font-weight: 620;
+    letter-spacing: -0.01em;
+    line-height: 1;
+}
+
+.brand svg {
+    width: 2.1rem;
+    overflow: visible;
+    fill: var(--accent);
+    stroke: var(--accent);
+}
+
+.brand line {
+    stroke-width: 1;
+    opacity: 0.65;
+}
+
+.brand circle {
+    stroke: none;
+}

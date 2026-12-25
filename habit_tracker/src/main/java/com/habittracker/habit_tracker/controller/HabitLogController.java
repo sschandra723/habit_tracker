@@ -2,58 +2,111 @@ package com.habittracker.habit_tracker.controller;
 
 import com.habittracker.habit_tracker.dto.HabitAnalyticsDTO;
 import com.habittracker.habit_tracker.service.HabitLogService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
+import com.habittracker.habit_tracker.util.Constellations;
+import com.habittracker.habit_tracker.util.Constellations.Constellation;
+import com.habittracker.habit_tracker.util.LocalDays;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The days a habit was kept. Every method passes the signed-in user on, so the service can
+ * check the habit is theirs.
+ *
+ * "today" is the caller's local date (YYYY-MM-DD). Without it the server falls back to UTC.
+ */
 @RestController
 @RequestMapping("/api/logs")
 public class HabitLogController {
 
-    @Autowired private HabitLogService habitLogService;
+    private final HabitLogService habitLogService;
 
-    /** Mark today as done (idempotent). */
+    public HabitLogController(HabitLogService habitLogService) {
+        this.habitLogService = habitLogService;
+    }
+
+    /** Keep a day. Safe to repeat. */
+    @PutMapping("/{habitId}/days/{date}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void keep(@PathVariable Long habitId,
+                     @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                     Authentication auth) {
+        try {
+            habitLogService.keep(habitId, auth.getName(), date);
+        } catch (DataIntegrityViolationException keptAlready) {
+            // Another device kept the same day at the same moment. Either way, the day is kept.
+        }
+    }
+
+    /** Take a day back. Safe to repeat. */
+    @DeleteMapping("/{habitId}/days/{date}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void undo(@PathVariable Long habitId,
+                     @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                     Authentication auth) {
+        habitLogService.undo(habitId, auth.getName(), date);
+    }
+
     @PostMapping("/{habitId}/mark")
-    public ResponseEntity<Map<String, String>> markHabit(
-            @PathVariable Long habitId, Authentication auth) {
-        return ResponseEntity.ok(Map.of("message",
-                habitLogService.markHabit(habitId, auth.getName())));
+    public Map<String, String> markToday(@PathVariable Long habitId,
+                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate today,
+                                         Authentication auth) {
+        boolean added = habitLogService.keep(habitId, auth.getName(), LocalDays.orUtcToday(today));
+        return Map.of("message", added ? "Habit marked!" : "Already marked today");
     }
 
-    /** Current streak + constellation name. */
     @GetMapping("/{habitId}/streak")
-    public ResponseEntity<Map<String, Object>> getStreak(@PathVariable Long habitId) {
-        return ResponseEntity.ok(habitLogService.getStreakWithConstellation(habitId));
+    public Map<String, Object> getStreak(@PathVariable Long habitId,
+                                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate today,
+                                         Authentication auth) {
+        int streak = habitLogService.getStreak(habitId, auth.getName(), LocalDays.orUtcToday(today));
+        Map<String, Object> body = new HashMap<>(); // not Map.of, because the constellation can be null
+        body.put("habitId", habitId);
+        body.put("streak", streak);
+        body.put("constellation", Constellations.formedBy(streak).map(Constellation::name).orElse(null));
+        return body;
     }
 
-    /** ✅ FIXED: Was missing — Dashboard calls this to show best streak badge. */
     @GetMapping("/{habitId}/longest-streak")
-    public ResponseEntity<Map<String, Integer>> getLongestStreak(@PathVariable Long habitId) {
-        return ResponseEntity.ok(Map.of("Streak", habitLogService.getBestStreak(habitId)));
+    public Map<String, Integer> getLongestStreak(@PathVariable Long habitId,
+                                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate today,
+                                                 Authentication auth) {
+        return Map.of("Streak", habitLogService.getBestStreak(habitId, auth.getName(), LocalDays.orUtcToday(today)));
     }
 
-    /** Calendar — returns ISO date strings "YYYY-MM-DD". */
     @GetMapping("/{habitId}/calendar")
-    public ResponseEntity<List<String>> getCalendar(@PathVariable Long habitId) {
-        return ResponseEntity.ok(habitLogService.getCalendarDatesAsStrings(habitId));
+    public List<LocalDate> getCalendar(@PathVariable Long habitId, Authentication auth) {
+        return habitLogService.getCalendar(habitId, auth.getName());
     }
 
-    /** Weekly completed count for dashboard mini-bar. */
     @GetMapping("/{habitId}/weekly")
-    public ResponseEntity<Map<String, Integer>> getWeekly(@PathVariable Long habitId) {
-        return ResponseEntity.ok(Map.of(
+    public Map<String, Integer> getWeekly(@PathVariable Long habitId,
+                                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate today,
+                                          Authentication auth) {
+        return Map.of(
                 "totalDays", 7,
-                "completedDays", habitLogService.getWeeklyCompletedDays(habitId)
-        ));
+                "completedDays", habitLogService.getWeeklyCompletedDays(habitId, auth.getName(), LocalDays.orUtcToday(today)));
     }
 
-    /** Full analytics DTO — single call, all data computed in backend. */
     @GetMapping("/{habitId}/analytics")
-    public ResponseEntity<HabitAnalyticsDTO> getAnalytics(@PathVariable Long habitId) {
-        return ResponseEntity.ok(habitLogService.getAnalytics(habitId));
+    public HabitAnalyticsDTO getAnalytics(@PathVariable Long habitId,
+                                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate today,
+                                          Authentication auth) {
+        return habitLogService.getAnalytics(habitId, auth.getName(), LocalDays.orUtcToday(today));
     }
 }

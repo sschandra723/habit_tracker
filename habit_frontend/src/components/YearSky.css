@@ -1,0 +1,86 @@
+.year__scroll {
+    overflow-x: auto;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0.25rem var(--gutter) 3.4rem; /* room below for the note on the bottom row */
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+
+.year__plot {
+    position: relative;
+}
+
+.year svg {
+    width: 100%;
+    overflow: visible;
+}
+
+.year__plot svg:focus-visible {
+    outline-offset: 6px;
+}
+
+.year text {
+    fill: var(--ink-soft);
+    font-size: 12px;
+}
+
+.is-kept {
+    fill: var(--accent);
+}
+
+.is-missed {
+    fill: var(--ink-soft);
+}
+
+.is-free {
+    fill: var(--ink-soft);
+    opacity: 0.3;
+}
+
+.year__ring {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}
+
+.year__key {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-top: -2.7rem;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+}
+
+.year__key svg {
+    flex: none;
+    width: 5.75rem;
+}
+
+/* The note beside whatever is being pointed at, on every chart */
+.tip {
+    position: absolute;
+    z-index: 5;
+    display: grid;
+    width: max-content;
+    padding: 0.45rem 0.75rem 0.4rem;
+    border: 1px solid var(--field-line);
+    border-radius: 10px;
+    background: var(--raised);
+    font-size: 0.95rem;
+    line-height: 1.35;
+    pointer-events: none;
+    transform: translateX(-1rem);
+}
+
+.tip--left {
+    transform: translateX(calc(-100% + 1rem));
+}
+
+.tip strong {
+    font-weight: 600;
+}
+
+.tip span {
+    color: var(--ink-soft);
+}

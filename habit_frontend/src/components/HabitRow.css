@@ -1,0 +1,72 @@
+.habit {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 0.65rem;
+    padding: 0.7rem 0.75rem 0.7rem 0.35rem;
+    border-radius: 16px;
+    transition: background-color 0.2s;
+}
+
+.habit--focused {
+    background: var(--hover);
+}
+
+.habit__link {
+    display: grid;
+    min-width: 0;
+    text-decoration: none;
+}
+
+/* The whole row opens the habit, apart from the ring */
+.habit__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+}
+
+.habit__link:focus-visible {
+    outline: none;
+}
+
+.habit__link:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.habit .mark {
+    z-index: 1;
+}
+
+.habit__name {
+    font-size: 1.19rem;
+    font-weight: 580;
+    line-height: 1.25;
+}
+
+.habit__goal {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.35;
+}
+
+.habit__past {
+    display: grid;
+    justify-items: end;
+    gap: 0.3rem;
+}
+
+.habit__streak {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.habit__streak strong {
+    color: var(--ink);
+    font-size: 1.35rem;
+    font-weight: 580;
+}

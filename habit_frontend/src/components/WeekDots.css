@@ -1,0 +1,44 @@
+.week {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.week__day {
+    display: grid;
+    place-items: center;
+    width: 0.55rem;
+    height: 0.55rem;
+}
+
+.week__day::before {
+    content: "";
+    border-radius: 50%;
+}
+
+.week__day--kept::before {
+    width: 0.55rem;
+    height: 0.55rem;
+    background: var(--accent);
+}
+
+.week__day--open::before {
+    width: 0.55rem;
+    height: 0.55rem;
+    border: 1.5px solid var(--accent);
+}
+
+.week__day--missed::before {
+    width: 0.25rem;
+    height: 0.25rem;
+    background: var(--ink-soft);
+}
+
+.week__day--off::before {
+    width: 0.4rem;
+    height: 1.5px;
+    border-radius: 0;
+    background: var(--ink-soft);
+    opacity: 0.55;
+}

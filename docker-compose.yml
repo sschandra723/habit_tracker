@@ -1,0 +1,29 @@
+# The database and the server for local development: docker compose up
+services:
+  database:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - habits:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready --username postgres
+      interval: 2s
+      retries: 15
+
+  server:
+    build: habit_tracker
+    depends_on:
+      database:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_SSLMODE: disable
+      JWT_SECRET: only-for-local-development-0123456789
+
+volumes:
+  habits:

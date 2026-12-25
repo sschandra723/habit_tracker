@@ -1,0 +1,156 @@
+.atlas {
+    position: fixed;
+    inset: 0;
+}
+
+.atlas__sky {
+    position: fixed;
+    inset: 0;
+    padding: 6rem 1rem 19rem;
+}
+
+.atlas__info {
+    position: absolute;
+    inset: auto 0 calc(11.1rem + env(safe-area-inset-bottom));
+    padding: 0 var(--gutter);
+    pointer-events: none;
+}
+
+.atlas__info::before {
+    content: "";
+    position: absolute;
+    inset: -3rem 0 -1rem;
+    z-index: -1;
+    background: linear-gradient(to top, var(--bg) 30%, var(--bg-clear));
+}
+
+.atlas__info > * {
+    max-width: 27rem;
+    pointer-events: auto;
+}
+
+.atlas__info p {
+    margin-top: 0.4rem;
+    pointer-events: none;
+}
+
+.atlas__soft {
+    color: var(--ink-soft);
+}
+
+.atlas__close {
+    position: absolute;
+    top: -0.2rem;
+    right: calc(var(--gutter) - 0.6rem);
+}
+
+.atlas__start {
+    margin-top: 1rem;
+}
+
+.atlas__tools {
+    position: absolute;
+    top: 3.9rem;
+    right: calc(var(--gutter) - 0.35rem);
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent); /* readable over a sunset, too */
+}
+
+.atlas__tools button {
+    color: var(--ink);
+}
+
+.atlas__now {
+    padding: 0.5rem 0.6rem 0.45rem 1.1rem;
+    border-radius: 99px;
+    font-weight: 540;
+}
+
+@media (hover: hover) {
+    .atlas__now:hover {
+        background: var(--hover);
+    }
+}
+
+.atlas__list {
+    position: absolute;
+    inset: auto 0 calc(3.9rem + env(safe-area-inset-bottom));
+    display: flex;
+    gap: 0.15rem;
+    overflow-x: auto;
+    padding: 0.4rem calc(var(--gutter) - 0.5rem) 0.5rem;
+    background: var(--bg);
+    scrollbar-width: none;
+}
+
+.atlas__list::-webkit-scrollbar {
+    display: none;
+}
+
+.atlas__list button {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    min-width: 5.7rem;
+    padding: 0.5rem 0.4rem 0.35rem;
+    border-radius: 12px;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    font-weight: 520;
+}
+
+@media (hover: hover) {
+    .atlas__list button:hover {
+        background: var(--hover);
+        color: var(--ink);
+    }
+}
+
+.atlas__list button[aria-pressed="true"] {
+    background: var(--hover);
+    color: var(--ink);
+}
+
+.atlas__list .figure {
+    width: 3.9rem;
+}
+
+@media (min-width: 60rem) {
+    .atlas__sky {
+        padding: var(--nav) 3rem 9rem;
+    }
+
+    .atlas__info {
+        inset: calc(var(--nav) + 2.25rem) auto auto 0;
+    }
+
+    .atlas__info::before {
+        inset: -5rem -9rem -6rem -9rem;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 80%, transparent) 30%, var(--bg-clear));
+    }
+
+    .atlas__close {
+        right: -2.5rem;
+    }
+
+    .atlas__tools {
+        top: auto;
+        right: var(--gutter);
+        bottom: 9rem;
+    }
+
+    .atlas__list {
+        inset: auto 0 0;
+        justify-content: center;
+        padding: 3rem var(--gutter) 1.1rem;
+        background: linear-gradient(to top, var(--bg) 55%, var(--bg-clear));
+        pointer-events: none;
+    }
+
+    .atlas__list li {
+        pointer-events: auto;
+    }
+}

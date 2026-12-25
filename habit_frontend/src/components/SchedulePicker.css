@@ -1,0 +1,37 @@
+.schedule {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+}
+
+.schedule__days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 2.85rem)); /* smaller on the smallest phones */
+    gap: clamp(0.25rem, 1.5vw, 0.5rem);
+    margin-top: 0.4rem;
+}
+
+.schedule__day {
+    aspect-ratio: 1;
+    padding: 0;
+    border: 1.5px solid var(--field-line);
+    border-radius: 50%;
+    color: var(--ink-soft);
+    font-weight: 600;
+    line-height: 1;
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+}
+
+@media (hover: hover) {
+    .schedule__day:hover {
+        border-color: var(--accent);
+    }
+}
+
+.schedule__day[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}

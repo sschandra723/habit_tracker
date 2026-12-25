@@ -1,0 +1,496 @@
+@import "@fontsource-variable/kalnia/wght.css";
+@import "@fontsource-variable/anek-latin/wght.css";
+
+/* ── Colours and type ──────────────────────────────────────────────────── */
+
+/* Night: lapis and gold. Gold always means something you've lit, or the one thing to do next. */
+:root {
+    --bg: #111a52;
+    --bg-clear: rgb(17 26 82 / 0);
+    --raised: #1a2566;
+    --hover: rgb(160 176 255 / 0.09);
+    --line: #303d8d;
+    --field: #0d1546;
+    --field-line: #6f7dce;
+    --ink: #eff2ff;
+    --ink-soft: #b7c1f5;
+    --accent: #f5cb5f;
+    --accent-hover: #ffdb80;
+    --on-accent: #221900;
+    --danger: #ffa593;
+    --shade: rgb(8 12 46 / 0.72);
+    color-scheme: dark;
+
+    --display: "Kalnia Variable", "Iowan Old Style", Georgia, serif;
+    --body: "Anek Latin Variable", "Segoe UI", system-ui, sans-serif;
+
+    --gutter: clamp(1.25rem, 4vw, 3.25rem);
+    --nav: 4.25rem;
+}
+
+/* Day: a photographic plate, with ink in place of light. */
+:root[data-theme="day"] {
+    --bg: #e9eef3;
+    --bg-clear: rgb(233 238 243 / 0);
+    --raised: #f8fafc;
+    --hover: rgb(37 52 168 / 0.06);
+    --line: #c1cbdb;
+    --field: #ffffff;
+    --field-line: #78839f;
+    --ink: #161d42;
+    --ink-soft: #4a547d;
+    --accent: #2534a8;
+    --accent-hover: #1a2788;
+    --on-accent: #ffffff;
+    --danger: #a5301d;
+    --shade: rgb(214 222 232 / 0.8);
+    color-scheme: light;
+}
+
+/* ── Ground rules ──────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+* {
+    margin: 0;
+}
+
+html {
+    background: var(--bg);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100svh;
+    color: var(--ink);
+    font: 400 1.0625rem / 1.5 var(--body);
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--display);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+}
+
+h1 {
+    font-size: clamp(2.1rem, 1.6rem + 2.2vw, 3rem);
+}
+
+h2 {
+    font-size: 1.6rem;
+}
+
+p {
+    text-wrap: pretty;
+}
+
+ul,
+ol {
+    padding: 0;
+    list-style: none;
+}
+
+a {
+    color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    color: inherit;
+}
+
+button {
+    border: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+svg {
+    display: block;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+}
+
+/* Headings get the focus when a page opens, but there's nothing to do with them */
+h1:focus-visible {
+    outline: none;
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ── The sky, behind everything ────────────────────────────────────────── */
+
+.sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+}
+
+/* ── Buttons and links ─────────────────────────────────────────────────── */
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-height: 2.9rem;
+    padding: 0.55rem 1.35rem 0.5rem;
+    border: 1.5px solid var(--field-line);
+    border-radius: 99px;
+    font-weight: 560;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    transition:
+        background-color 0.15s,
+        border-color 0.15s,
+        color 0.15s;
+}
+
+@media (hover: hover) {
+    .button:hover {
+        border-color: var(--accent);
+        background: var(--hover);
+    }
+}
+
+.button:active {
+    transform: translateY(1px);
+}
+
+.button--main {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+@media (hover: hover) {
+    .button--main:hover {
+        border-color: var(--accent-hover);
+        background: var(--accent-hover);
+    }
+}
+
+.button--danger {
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+@media (hover: hover) {
+    .button--danger:hover {
+        border-color: var(--danger);
+    }
+}
+
+.button[disabled],
+.button[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.link {
+    color: var(--accent);
+    font-weight: 540;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+}
+
+@media (hover: hover) {
+    .link:hover {
+        text-decoration-thickness: 2px;
+    }
+}
+
+.icon-button {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    color: var(--ink-soft);
+    transition:
+        background-color 0.15s,
+        color 0.15s;
+}
+
+@media (hover: hover) {
+    .icon-button:hover {
+        background: var(--hover);
+        color: var(--ink);
+    }
+}
+
+.icon-button[disabled] {
+    opacity: 0.3;
+    background: none;
+    cursor: default;
+}
+
+.icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ── Form fields ───────────────────────────────────────────────────────── */
+
+legend {
+    padding: 0;
+}
+
+.field {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.field__label {
+    font-weight: 560;
+}
+
+.field__hint {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+}
+
+.field__error {
+    color: var(--danger);
+    font-size: 0.95rem;
+}
+
+.input {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.6rem 0.9rem 0.5rem;
+    border: 1px solid var(--field-line);
+    border-radius: 10px;
+    background: var(--field);
+    font-size: 1.0625rem; /* below 16px, iPhones zoom the page when a field is tapped */
+}
+
+.input::placeholder {
+    color: var(--ink-soft);
+    opacity: 0.75;
+}
+
+@media (hover: hover) {
+    .input:hover {
+        border-color: var(--ink-soft);
+    }
+}
+
+.input:focus-visible {
+    border-color: var(--accent);
+    outline-offset: 0;
+    outline-width: 1px;
+    border-radius: 10px;
+}
+
+.input[aria-invalid="true"] {
+    border-color: var(--danger);
+}
+
+/* Drawn here because browsers tint the empty ones badly on blue */
+input[type="radio"],
+input[type="checkbox"] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    border: 1.5px solid var(--field-line);
+    border-radius: 50%;
+    background: var(--field) center / 0.72rem no-repeat;
+    appearance: none;
+    cursor: pointer;
+}
+
+input[type="checkbox"] {
+    border-radius: 5px;
+}
+
+@media (hover: hover) {
+    input[type="radio"]:hover,
+    input[type="checkbox"]:hover {
+        border-color: var(--accent);
+    }
+}
+
+input[type="radio"]:checked {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 0.2rem var(--field);
+    background: var(--accent);
+}
+
+input[type="checkbox"]:checked {
+    border-color: var(--accent);
+    background: var(--accent);
+}
+
+input[type="checkbox"]:checked::before {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--on-accent);
+    clip-path: polygon(17% 52%, 28% 41%, 43% 55%, 73% 20%, 84% 30%, 44% 77%);
+}
+
+/* ── Page with the sky beside it ───────────────────────────────────────── */
+
+/* The padding is the part of the window kept clear of the constellation, for the bar above and the words below */
+.split__sky {
+    position: relative;
+    height: 46vh;
+    height: 46svh;
+    min-height: 19rem;
+    padding: 3.75rem 1rem 5.5rem;
+}
+
+.split__page {
+    position: relative;
+    padding: 1.5rem var(--gutter) 7.5rem;
+    background: var(--bg);
+}
+
+.crash {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    min-height: 100vh;
+    padding: 0 var(--gutter);
+}
+
+/* The line under a page's heading */
+.page-note {
+    max-width: 32rem;
+    margin: 0.6rem 0 1.4rem;
+    color: var(--ink-soft);
+}
+
+/* The page's colour melts into the sky instead of ending at an edge */
+.split__page::before {
+    content: "";
+    position: absolute;
+    inset: -4.5rem 0 auto;
+    height: 4.5rem;
+    background: linear-gradient(to top, var(--bg), var(--bg-clear));
+    pointer-events: none;
+}
+
+@media (min-width: 60rem) {
+    .split {
+        display: grid;
+        grid-template-columns: minmax(31rem, 42%) 1fr;
+        align-items: start;
+    }
+
+    .split__page {
+        grid-area: 1 / 1;
+        min-height: 100vh;
+        padding: calc(var(--nav) + 2.25rem) 1.5rem 4rem var(--gutter);
+    }
+
+    .split__page::before {
+        inset: 0 -9rem 0 auto;
+        width: 9rem;
+        height: auto;
+        background: linear-gradient(to right, var(--bg), var(--bg-clear));
+    }
+
+    .split__sky {
+        grid-area: 1 / 2;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        padding: var(--nav) 2rem 9.5rem 5.5rem;
+    }
+}
+
+/* ── Moving between pages ──────────────────────────────────────────────── */
+
+/* Only the page crossfades. The sky behind it keeps moving. */
+::view-transition-old(root) {
+    display: none;
+}
+
+::view-transition-new(root) {
+    animation: none;
+}
+
+.split__page {
+    view-transition-name: page;
+}
+
+::view-transition-old(page) {
+    animation: 0.12s ease-in both leave;
+}
+
+::view-transition-new(page) {
+    animation: 0.22s 0.08s ease-out both arrive;
+}
+
+@keyframes leave {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after,
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
