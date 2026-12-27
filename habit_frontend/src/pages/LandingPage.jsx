@@ -3,14 +3,14 @@ import { Link } from "react-router-dom";
 import Brand from "../components/Brand";
 import MarkButton from "../components/MarkButton";
 import MiniFigure from "../components/MiniFigure";
+import MissADay from "../components/MissADay";
 import SkyWindow from "../components/SkyWindow";
 import ThemeSwitch from "../components/ThemeSwitch";
 import YearSky, { firstDayShown } from "../components/YearSky";
 import { useTitle } from "../lib/arrival";
-import { addDays, EVERY_DAY, formatDate, lastDays, longDate, todayISO } from "../lib/dates";
+import { addDays, EVERY_DAY, lastDays, todayISO } from "../lib/dates";
 import { sampleHabits } from "../lib/demo";
 import { dayByDay } from "../lib/insights";
-import { currentStreak } from "../lib/streaks";
 import { constellation, CONSTELLATIONS } from "../sky/constellations";
 import { overheadRA } from "../sky/geometry";
 import { sendSpark } from "../sky/spark";
@@ -150,29 +150,7 @@ function Hero() {
 
 // ── What happens when you miss one ───────────────────────────────────────
 
-const dayName = (day) => formatDate(day, { weekday: "long" });
-
-/** Why the streak is what it is. The numbers alone look wrong to someone who doesn't know the rules. */
-function explain(days, kept, today) {
-    const yesterday = addDays(today, -1);
-    const missed = days.findLast((day) => day < today && !kept.includes(day));
-    const stars = kept.length === 1 ? "The star you lit stays lit." : `All ${kept.length} stars stay lit.`;
-
-    if (kept.length === 0) return "Press a day, and the first star lights up.";
-    if (!missed) return kept.includes(today) ? "Every day was kept, and Aries is complete." : "Today isn't over yet, so the streak is still going.";
-    if (missed !== yesterday) return `${dayName(missed)} was missed, so the streak counts from ${dayName(addDays(missed, 1))}. ${stars}`;
-    if (kept.includes(today)) return `${dayName(missed)} was missed, so a new streak started today. ${stars}`;
-    return `${dayName(missed)} was missed, so the streak is over. ${stars}`;
-}
-
 function MissedDay() {
-    const [today] = useState(todayISO);
-    const days = useMemo(() => lastDays(10, today), [today]);
-    const [kept, setKept] = useState(() => days.filter((_, i) => i !== 5));
-    const streak = currentStreak({ completedDates: kept, schedule: EVERY_DAY }, today);
-
-    const toggle = (day) => setKept((now) => (now.includes(day) ? now.filter((d) => d !== day) : [...now, day]));
-
     return (
         <section className="landing__part missed">
             <div>
@@ -181,32 +159,7 @@ function MissedDay() {
                     Your streak starts again, because that's what a streak is. But nothing you've lit goes out, and a finished constellation is yours for good.
                 </p>
             </div>
-            <div className="missed__try">
-                <p className="missed__hint">Ten days of a habit. Press one to take it away or give it back.</p>
-                <div className="missed__days">
-                    {days.map((day) => (
-                        <button key={day} type="button" className="missed__day" aria-pressed={kept.includes(day)} aria-label={`${longDate(day)}${day === today ? ", today" : ""}`} onClick={() => toggle(day)}>
-                            {formatDate(day, { weekday: "narrow" })}
-                        </button>
-                    ))}
-                    {streak > 0 && <span className="missed__streak" style={{ gridColumn: `${days.length - streak + (kept.includes(today) ? 1 : 0)} / span ${streak}` }} />}
-                    <span className="missed__today" aria-hidden="true">
-                        Today
-                    </span>
-                </div>
-                <div aria-live="polite">
-                    <p className="missed__why">{explain(days, kept, today)}</p>
-                    <div className="missed__result">
-                        <p>
-                            <strong>{streak}</strong> {streak === 1 ? "day" : "days"} in a row
-                        </p>
-                        <p>
-                            <strong>{kept.length}</strong> of 10 stars in Aries
-                        </p>
-                        <MiniFigure name="Aries" lit={kept.length} />
-                    </div>
-                </div>
-            </div>
+            <MissADay />
         </section>
     );
 }

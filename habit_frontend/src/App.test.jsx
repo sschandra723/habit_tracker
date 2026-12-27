@@ -171,18 +171,35 @@ describe("getting in and out", () => {
 });
 
 describe("the front page", () => {
-    it("explains the streak when a day is taken away", async () => {
+    const pressAll = async (...names) => {
+        for (const name of names) await press(name);
+    };
+    const numbers = () => screen.getByText(/in a row$/).textContent + ", " + screen.getByText(/stars in Aries$/).textContent;
+
+    it("shows that a missed day ends the streak and puts out no star", async () => {
         pretendServer();
         open("/");
-        const day = (name) => screen.findByRole("button", { name });
-        await screen.findByText(/^Monday was missed, so the streak counts from Tuesday/);
-        fireEvent.click(await day(/December 21/)); // the one that was missed
-        fireEvent.click(await day(/December 25, today/));
-        await screen.findByText("Today isn't over yet, so the streak is still going.");
-        fireEvent.click(await day(/December 24/));
-        await screen.findByText("Thursday was missed, so the streak is over. All 8 stars stay lit.");
-        fireEvent.click(await day(/December 25, today/));
-        await screen.findByText("Thursday was missed, so a new streak started today. All 9 stars stay lit.");
+        await button("Miss day 6");
+        expect(numbers()).toBe("5 days in a row, 5 of 10 stars in Aries");
+        await press("Miss day 6");
+        await screen.findByText("Your streak of 5 days is over, but all 5 stars are still lit.");
+        expect(numbers()).toBe("0 days in a row, 5 of 10 stars in Aries");
+        await press("Miss day 7");
+        await screen.findByText("Missed again, and all 5 stars are still lit.");
+        await press("Keep day 8");
+        expect(numbers()).toBe("1 day in a row, 6 of 10 stars in Aries");
+        await pressAll("Keep day 9", "Keep day 10", "Keep day 11", "Keep day 12");
+        await screen.findByText("Aries is complete, even though you missed 2 days.");
+        await press("Start again");
+        expect(numbers()).toBe("5 days in a row, 5 of 10 stars in Aries");
+    });
+
+    it("comes to an end for someone who misses everything", async () => {
+        pretendServer();
+        open("/");
+        await pressAll(...[6, 7, 8, 9, 10, 11, 12, 13, 14].map((day) => `Miss day ${day}`));
+        await screen.findByText("You missed 9 days, and not one of your 5 stars went out.");
+        expect(document.activeElement).toBe(await button("Start again"));
     });
 });
 

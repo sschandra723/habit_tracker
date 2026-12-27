@@ -1,0 +1,107 @@
+.miss {
+    display: grid;
+    gap: 1.1rem;
+    max-width: 32rem;
+}
+
+.miss__sky {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem 1.6rem;
+}
+
+.miss__sky .figure {
+    width: 10rem;
+}
+
+/* Two weeks, one under the other */
+.miss__days {
+    --gap: clamp(0.3rem, 1.4vw, 0.5rem);
+    display: grid;
+    flex: 1 1 16rem;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.95rem var(--gap);
+    max-width: 21rem;
+    padding-bottom: 0.5rem;
+}
+
+.miss__day {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    color: var(--ink-soft);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.miss__day--kept {
+    border-color: color-mix(in srgb, var(--lit) 55%, transparent);
+    background: color-mix(in srgb, var(--lit-fill) 24%, transparent);
+    color: var(--lit-text);
+}
+
+.miss__day--missed {
+    border: 1.5px dashed var(--field-line);
+}
+
+.miss__day--today {
+    border-color: var(--ink);
+    color: var(--ink);
+}
+
+/* The streak: one line under its days, from the first to the last of them */
+.miss__day--streak::after {
+    content: "";
+    position: absolute;
+    inset: auto calc(var(--gap) / -2 - 2px) -0.5rem;
+    height: 3px;
+    background: var(--lit);
+}
+
+.miss__day--first::after,
+.miss__day--streak:nth-child(7n + 1)::after {
+    left: 0.3rem;
+    border-radius: 2px 0 0 2px;
+}
+
+.miss__day--last::after,
+.miss__day--streak:nth-child(7n)::after {
+    right: 0.3rem;
+    border-radius: 0 2px 2px 0;
+}
+
+.miss__numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2rem;
+}
+
+.miss__numbers strong {
+    font-size: 2.6rem;
+    font-weight: 560;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.miss__what {
+    min-height: 3.4em; /* room for two lines, so the buttons stay where they are */
+    margin-top: 0.4rem;
+}
+
+@media (min-width: 60rem) {
+    .miss__what {
+        min-height: 1.7em;
+    }
+}
+
+.miss__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+}
