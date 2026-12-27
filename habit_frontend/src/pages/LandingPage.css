@@ -183,14 +183,15 @@
 
 .missed__days {
     display: grid;
-    grid-template-columns: repeat(10, minmax(0, 3.1rem));
-    gap: clamp(0.2rem, 1vw, 0.5rem);
-    margin: 0.8rem 0 1.4rem;
+    grid-template: auto 0.7rem auto / repeat(10, minmax(0, 3.1rem));
+    column-gap: clamp(0.2rem, 1vw, 0.5rem);
+    margin: 0.8rem 0 0.9rem;
 }
 
 .missed__day {
     aspect-ratio: 1;
-    min-height: 1.9rem;
+    width: 100%;
+    min-width: 0;
     border: 1.5px solid var(--field-line);
     border-radius: 50%;
     color: var(--ink-soft);
@@ -209,6 +210,30 @@
     border-color: color-mix(in srgb, var(--lit) 55%, transparent);
     background: color-mix(in srgb, var(--lit-fill) 24%, transparent);
     color: var(--lit-text);
+}
+
+/* Runs under the days that make up the streak */
+.missed__streak {
+    grid-row: 2;
+    align-self: end;
+    height: 3px;
+    margin-inline: 0.35rem;
+    border-radius: 2px;
+    background: var(--lit);
+}
+
+.missed__today {
+    grid-area: 3 / -2;
+    justify-self: center;
+    margin-top: 0.3rem;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    line-height: 1.3;
+}
+
+.missed__why {
+    max-width: 32rem;
+    min-height: 3.4em; /* room for two lines, so nothing below jumps */
 }
 
 .missed__result {

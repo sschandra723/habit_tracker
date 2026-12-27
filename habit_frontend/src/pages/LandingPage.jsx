@@ -150,6 +150,21 @@ function Hero() {
 
 // ── What happens when you miss one ───────────────────────────────────────
 
+const dayName = (day) => formatDate(day, { weekday: "long" });
+
+/** Why the streak is what it is. The numbers alone look wrong to someone who doesn't know the rules. */
+function explain(days, kept, today) {
+    const yesterday = addDays(today, -1);
+    const missed = days.findLast((day) => day < today && !kept.includes(day));
+    const stars = kept.length === 1 ? "The star you lit stays lit." : `All ${kept.length} stars stay lit.`;
+
+    if (kept.length === 0) return "Press a day, and the first star lights up.";
+    if (!missed) return kept.includes(today) ? "Every day was kept, and Aries is complete." : "Today isn't over yet, so the streak is still going.";
+    if (missed !== yesterday) return `${dayName(missed)} was missed, so the streak counts from ${dayName(addDays(missed, 1))}. ${stars}`;
+    if (kept.includes(today)) return `${dayName(missed)} was missed, so a new streak started today. ${stars}`;
+    return `${dayName(missed)} was missed, so the streak is over. ${stars}`;
+}
+
 function MissedDay() {
     const [today] = useState(todayISO);
     const days = useMemo(() => lastDays(10, today), [today]);
@@ -170,19 +185,26 @@ function MissedDay() {
                 <p className="missed__hint">Ten days of a habit. Press one to take it away or give it back.</p>
                 <div className="missed__days">
                     {days.map((day) => (
-                        <button key={day} type="button" className="missed__day" aria-pressed={kept.includes(day)} aria-label={longDate(day)} onClick={() => toggle(day)}>
+                        <button key={day} type="button" className="missed__day" aria-pressed={kept.includes(day)} aria-label={`${longDate(day)}${day === today ? ", today" : ""}`} onClick={() => toggle(day)}>
                             {formatDate(day, { weekday: "narrow" })}
                         </button>
                     ))}
+                    {streak > 0 && <span className="missed__streak" style={{ gridColumn: `${days.length - streak + (kept.includes(today) ? 1 : 0)} / span ${streak}` }} />}
+                    <span className="missed__today" aria-hidden="true">
+                        Today
+                    </span>
                 </div>
-                <div className="missed__result" aria-live="polite">
-                    <p>
-                        <strong>{streak}</strong> day streak
-                    </p>
-                    <p>
-                        <strong>{kept.length}</strong> of 10 stars in Aries
-                    </p>
-                    <MiniFigure name="Aries" lit={kept.length} />
+                <div aria-live="polite">
+                    <p className="missed__why">{explain(days, kept, today)}</p>
+                    <div className="missed__result">
+                        <p>
+                            <strong>{streak}</strong> {streak === 1 ? "day" : "days"} in a row
+                        </p>
+                        <p>
+                            <strong>{kept.length}</strong> of 10 stars in Aries
+                        </p>
+                        <MiniFigure name="Aries" lit={kept.length} />
+                    </div>
                 </div>
             </div>
         </section>

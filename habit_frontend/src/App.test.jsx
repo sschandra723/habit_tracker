@@ -170,6 +170,22 @@ describe("getting in and out", () => {
     });
 });
 
+describe("the front page", () => {
+    it("explains the streak when a day is taken away", async () => {
+        pretendServer();
+        open("/");
+        const day = (name) => screen.findByRole("button", { name });
+        await screen.findByText(/^Monday was missed, so the streak counts from Tuesday/);
+        fireEvent.click(await day(/December 21/)); // the one that was missed
+        fireEvent.click(await day(/December 25, today/));
+        await screen.findByText("Today isn't over yet, so the streak is still going.");
+        fireEvent.click(await day(/December 24/));
+        await screen.findByText("Thursday was missed, so the streak is over. All 8 stars stay lit.");
+        fireEvent.click(await day(/December 25, today/));
+        await screen.findByText("Thursday was missed, so a new streak started today. All 9 stars stay lit.");
+    });
+});
+
 describe("passwords", () => {
     it("can be forgotten: a link is sent to the address they typed", async () => {
         const server = pretendServer({ sendsMail: true });
